@@ -227,9 +227,9 @@ SugarCube adds a few [custom methods](https://www.motoslave.net/sugarcube/2/docs
 
 <<print $inv.includes("Water")>>         <!-- true (list includes water) -->
 <<print $inv.includes("Water", 1)>>      <!-- true (list includes water at position 0) -->
-<<print $inv.pluck()>>                   <!-- Remove random item from inventory and returns the value -->
-<<print $inv.pluckMany(2)>>              <!-- Remove random item from inventory and returns the value -->
-<<print $inv.delete("Key")>>             <!-- Remove "Key"(s) from our inventory and returns list of items removed -->
+<<print $inv.pluck()>>                   <!-- Remove random item and returns the value -->
+<<print $inv.pluckMany(2)>>              <!-- Remove random item and returns the value -->
+<<print $inv.delete("Key")>>             <!-- Remove "Key"(s) and returns list of items removed -->
 ```
 
 This is just scratching the surface. There is much more you can do with Arrays and Objecs!
