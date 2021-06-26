@@ -223,6 +223,8 @@ You can link to other passages by using the [`Link`](https://www.motoslave.net/s
 
 <<set $var to 1>>
 
+Welcome! Check out this other passage:
+
 [[Another Passage]]
 
 :: Another Passage
@@ -230,7 +232,7 @@ You can link to other passages by using the [`Link`](https://www.motoslave.net/s
 <<link "Click me!">><<set $var += 1>><</link>>
 <<print $var>>
 
-[[Start]]
+[[Go Home|Start]]
 
 ```
 
