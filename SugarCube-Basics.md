@@ -1,5 +1,5 @@
 <details>
-<summary>Setting and Updating Variables</summary>
+<summary><strong>Setting and Updating Variables</strong></summary>
 <p>
 
 Variables let you keep track of things as the story progresses such as _health_ or _energy_. 
@@ -64,7 +64,7 @@ Going forward we will be using JavaScript notation.
 ---
 
 <details>
-<summary>Unsetting Variables</summary>
+<summary><strong>Unsetting Variables</strong></summary>
 <p>
 
 Sometimes you want to remove or clear out temporary variables that you've used.
@@ -82,7 +82,7 @@ To unset variables we use the built-in [`<<unset>>`](https://www.motoslave.net/s
 ---
 
 <details>
-<summary>Printing Variables</summary>
+<summary><strong>Printing Variables</strong></summary>
 <p>
 
 Now that we know how to set variables, what about displaying their value? 
@@ -123,7 +123,7 @@ Use the built-in [`<<->>`](https://www.motoslave.net/sugarcube/2/docs/#macros-ma
 ---
 
 <details>
-<summary>Working with Objects and Arrays</summary>
+<summary><strong>Working with Objects and Arrays</strong></summary>
 <p>
 
 SugarCube also supports using Objects and Arrays.
@@ -153,7 +153,7 @@ Hello <<print $player.name>>!            <!-- Hello David! -->
 ---
 
 <details>
-<summary>Displaying Images</summary>
+<summary><strong>Displaying Images</strong></summary>
 <p>
 
 Now that we know how to show variables, how do we display images in our story?
@@ -205,7 +205,7 @@ You can optionally use variables for all parts:
 ---
 
 <details>
-<summary>Creating Passages</summary>
+<summary><strong>Creating Passages</strong></summary>
 <p>
 
 Passages are denoted by Passage Names that look like:
@@ -231,7 +231,7 @@ You can create new passages by creating new `.twee` files and adding passages li
 
 
 <details>
-<summary>Navigating Between Passages</summary>
+<summary><strong>Navigating Between Passages</strong></summary>
 <p>
 
 You can link to other passages by using the [`Link`](https://www.motoslave.net/sugarcube/2/docs/#markup-link) Markup:
