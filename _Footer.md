@@ -1,1 +1,1 @@
-Want to start building your game quickly? Use our [Sugarcube Starter Kit](https://github.com/nijikokun/sugarcube-starter)
+Start building today! [Sugarcube Starter Kit](https://github.com/nijikokun/sugarcube-starter)
