@@ -103,7 +103,7 @@ Using the built-in [`<<print>>`](https://www.motoslave.net/sugarcube/2/docs/#mac
 <<set $health = 95>>
 <<set $maxHealth = 100>>
 
-HP: <<print $health>> / <<print $maxHealth>>      <!-- HP: 95/100 -->
+HP: <<print $health>> / <<print $maxHealth>>                   <!-- HP: 95/100 -->
 ```
 
 Using the built-in `print` shorthand [`<<=>>`](https://www.motoslave.net/sugarcube/2/docs/#macros-macro-equal) macro:
@@ -112,7 +112,7 @@ Using the built-in `print` shorthand [`<<=>>`](https://www.motoslave.net/sugarcu
 <<set $health = 95>>
 <<set $maxHealth = 100>>
 
-HP: <<= $health>> / <<= $maxHealth>>      <!-- HP: 95/100 -->
+HP: <<= $health>> / <<= $maxHealth>>                           <!-- HP: 95/100 -->
 ```
 
 **Have special characters you want encoded?**
@@ -122,11 +122,60 @@ Use the built-in [`<<->>`](https://www.motoslave.net/sugarcube/2/docs/#macros-ma
 ```ejs
 <<set $code = "<p>Hello World!</p>">>
 
-<pre><<- $code>></pre>     <!-- <p>Hello World!</p> -->
+<pre><<- $code>></pre>                                         <!-- <p>Hello World!</p> -->
 ```
 </p>
 </details>
 
+---
+
+<details>
+<summary><strong>Working with Strings</strong></summary>
+<p>
+
+SugarCube provides some [built-in methods](https://www.motoslave.net/sugarcube/2/docs/#methods-string) for strings that can be of help:
+
+```ejs
+<<set $sentence = "The brown fox jumped over the lazy dog">>
+<<set $name = "john">>
+<<set $welcomeMessage = "Hello {0}!">>
+
+<<print $sentence.count("z")>>                                  <!-- 1 -->
+<<print $sentence.first()>>                                     <!-- T -->
+<<print $sentence.last()>>                                      <!-- g -->
+<<print $sentence.includes("dog")>>                             <!-- true -->
+
+<<print String.format($welcomeMessage, $name)>>                 <!-- Hello john! -->
+<<print $name.toUpperFirst()>>                                  <!-- John -->
+```
+
+</p>
+</details>
+
+---
+
+<details>
+<summary><strong>Working with Numbers</strong></summary>
+<p>
+
+To generate random numbers you can use the built-in [`random`]() method:
+
+```ejs
+<<set $roll = random(1, 6)>>                                   <!-- random between 1, 6 -->
+```
+
+SugarCube provides some [built-in methods](https://www.motoslave.net/sugarcube/2/docs/#methods-number) for numbers:
+
+```ejs
+<<set $health = 300>>
+<<set $minHealth = 0>>
+<<set $maxHealth = 100>>
+
+<<print $health.clamp($minHealth, $maxHealth)>>                <!-- 100 -->
+```
+
+</p>
+</details>
 
 ---
 
@@ -139,8 +188,8 @@ SugarCube also supports using Objects and Arrays.
 To set Objects and Arrays we use the built-in [`<<set>>`](https://www.motoslave.net/sugarcube/2/docs/#macros-macro-set) macro:
 
 ```ejs
-<<set $player = { name: "John", health: 100 }>>      <!-- Object -->
-<<set $nameChoices = ["John", "David", "Mike"]>>   <!-- Array -->
+<<set $player = { name: "John", health: 100 }>>               <!-- Object -->
+<<set $nameChoices = ["John", "David", "Mike"]>>              <!-- Array -->
 ```
 
 We can then access the properties like we would in JavaScript. 
@@ -148,12 +197,42 @@ We can then access the properties like we would in JavaScript.
 So using what we've learned we would be able to use them like so:
 
 ```ejs
-Hello <<print $player.name>>!            <!-- Hello John! -->
-
-<<set $player.name = $nameChoices[1]>>   <!-- Set player name to "David" -->
-
-Hello <<print $player.name>>!            <!-- Hello David! -->
+Hello <<print $player.name>>!                                 <!-- Hello John! -->
+<<set $player.name = $nameChoices[1]>>                        <!-- Set player name to "David" -->
+Hello <<print $player.name>>!                                 <!-- Hello David! -->
 ```
+
+You can also modify an array by using the built-in [`<<run>>`](https://www.motoslave.net/sugarcube/2/docs/#macros-macro-run) macro:
+
+```ejs
+<<set $inv = []>>                                             <!-- Create an empty array -->
+<<run $inv.push("Map")>>                                      <!-- Add "Map" to our inventory -->
+<<run $inv.push("Water")>>                                    <!-- Add "Water" to our inventory -->
+<<run $inv.push("Torch")>>                                    <!-- Add "Torch" to our inventory -->
+<<run $inv.push("Hat")>>                                      <!-- Add "Hat" to our inventory -->
+<<run $inv.push("Key", "Key")>>                               <!-- Add two "Key"(s) to our inventory -->
+<<run $inv.concat(["Sword","Shield"])>>                       <!-- Add Sword and Shield to our inventory -->
+
+<<print $inv.length>>                                         <!-- 8 -->
+<<print $inv.indexOf(1)>>                                     <!-- Water -->
+<<print $inv.contains("Map")>>                                <!-- true (list includes map) -->
+```
+
+SugarCube adds a few [custom methods](https://www.motoslave.net/sugarcube/2/docs/#methods-array) to Arrays:
+
+```ejs
+<<print $inv.first()>>                                        <!-- Map -->
+<<print $inv.last()>>                                         <!-- Key -->
+<<print $inv.random()>>                                       <!-- Random Item -->
+
+<<print $inv.includes("Water")>>                              <!-- true (list includes water) -->
+<<print $inv.includes("Water", 1)>>                           <!-- true (list includes water at position 0) -->
+<<print $inv.pluck()>>                                        <!-- Remove random item from inventory and returns the value -->
+<<print $inv.pluckMany(2)>>                                   <!-- Remove random item from inventory and returns the value -->
+<<print $inv.delete("Key")>>                                  <!-- Remove "Key"(s) from our inventory and returns list of items removed -->
+```
+
+This is just scratching the surface. There is much more you can do with Arrays and Objecs!
 
 </p>
 </details>
