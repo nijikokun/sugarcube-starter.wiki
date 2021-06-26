@@ -177,3 +177,52 @@ You can optionally use variables for all parts:
 
 </p>
 </details>
+
+---
+
+<details>
+<summary>Creating Passages</summary>
+<p>
+
+Passages are denoted by Passage Names that look like:
+
+```ejs
+:: Passage Name
+
+Passage Content
+```
+
+You can reference Passages by linking them like so:
+
+```markdown
+[[Passage Name]]
+```
+
+**Example**
+
+```ejs
+:: Start
+
+<<set $var to 1>>
+
+[[Another Passage]]
+
+:: Another Passage
+
+<<link "Click me!">><<set $var += 1>><</link>>
+<<print $var>>
+
+[[Start]]
+
+```
+
+---
+
+ℹ **Using SugarCube Starter Kit?**
+
+Passages are stored under `src/story`.
+
+You can create new passages by creating new `.twee` files and adding passages like displayed in this section.
+
+</p>
+</details>
