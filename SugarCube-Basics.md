@@ -192,6 +192,24 @@ Passages are denoted by Passage Names that look like:
 Passage Content
 ```
 
+---
+
+ℹ **Using SugarCube Starter Kit?**
+
+Passages are stored under `src/story`.
+
+You can create new passages by creating new `.twee` files and adding passages like displayed in this section.
+
+</p>
+</details>
+
+---
+
+
+<details>
+<summary>Navigating Between Passages</summary>
+<p>
+
 You can reference Passages by linking them like so:
 
 ```markdown
