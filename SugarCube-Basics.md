@@ -1,4 +1,8 @@
+<small>
+
 New to Programming? Check out [JavaScript Fundamentals](https://javascript.info/first-steps)!
+
+</small>
 
 ---
 
