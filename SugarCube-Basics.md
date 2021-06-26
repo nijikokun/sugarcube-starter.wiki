@@ -1,3 +1,7 @@
+New to Programming? Check out [JavaScript Fundamentals](https://javascript.info/first-steps)!
+
+---
+
 <details>
 <summary><strong>Setting and Updating Variables</strong></summary>
 <p>
