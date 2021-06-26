@@ -210,7 +210,7 @@ You can create new passages by creating new `.twee` files and adding passages li
 <summary>Navigating Between Passages</summary>
 <p>
 
-You can reference Passages by linking them like so:
+You can link to other passages by using the [`Link`](https://www.motoslave.net/sugarcube/2/docs/#markup-link) Markup:
 
 ```markdown
 [[Passage Name]]
