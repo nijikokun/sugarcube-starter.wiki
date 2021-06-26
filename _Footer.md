@@ -1,1 +1,1 @@
-Start building today! [Sugarcube Starter Kit](https://github.com/nijikokun/sugarcube-starter)
+Start building today with the [Sugarcube Starter Kit](https://github.com/nijikokun/sugarcube-starter)!
