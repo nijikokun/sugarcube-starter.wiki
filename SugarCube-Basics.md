@@ -16,6 +16,12 @@ To set variables we use the built-in [`<<set>>`](https://www.motoslave.net/sugar
 <<set $health to $health * 2>>  <!-- Multiplication -->
 <<set $health to $health % 2>>  <!-- Division (Remainder) -->
 <<set $health to $health / 2>>  <!-- Division (Result) -->
+<<set $health to $health ** 2>> <!-- Exponent -->
+<<set $health++>>               <!-- Increase By One -->
+<<set $health-->>               <!-- Decrease By One -->
+
+<!-- Advanced Assignments -->
+<<set $health to $health ^ 2>>  <!-- XOR -->
 ```
 
 If you're familiar with JavaScript you can use JavaScript notation:
@@ -30,6 +36,24 @@ If you're familiar with JavaScript you can use JavaScript notation:
 <<set $health *= 2>>            <!-- Multiplication -->
 <<set $health %= 2>>            <!-- Division (Remainder) -->
 <<set $health /= 2>>            <!-- Division (Result) -->
+<<set $health **= 2>>           <!-- Exponent -->
+<<set $health++>>               <!-- Increase By One -->
+<<set $health-->>               <!-- Decrease By One -->
+
+<!-- Advanced Assignments -->
+<<set $health ^= 2>>            <!-- Bitwise XOR -->
+<<set $health &= 2>>            <!-- Bitwise AND -->
+<<set $health |= 2>>            <!-- Bitwise OR -->
+<<set $health <<= 2>>           <!-- Left Shift -->
+<<set $health >>= 2>>           <!-- Right Shift -->
+<<set $health >>>= 2>>          <!-- Unsigned Right Shift -->
+<<set $health &&= 2>>           <!-- Logical AND -->
+<<set $health ||= 2>>           <!-- Logical OR -->
+<<set $health ??= 2>>           <!-- Logical Nullish -->
+
+<!-- Assignments with Other Variables work too -->
+<<set $health /= $maxHealth>>
+<<set $health = $maxHealth / 2>>
 ```
 
 Going forward we will be using JavaScript notation.
