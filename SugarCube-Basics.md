@@ -94,3 +94,86 @@ Use the built-in [`<<->>`](https://www.motoslave.net/sugarcube/2/docs/#macros-ma
 ```
 </p>
 </details>
+
+
+---
+
+<details>
+<summary>Working with Objects and Arrays</summary>
+<p>
+
+SugarCube also supports using Objects and Arrays.
+
+To set Objects and Arrays we use the built-in [`<<set>>`](https://www.motoslave.net/sugarcube/2/docs/#macros-macro-set) macro:
+
+```ejs
+<<set $player = { name: "John", health: 100 }>>      <!-- Object -->
+<<set $nameChoices = ["John", "David", "Mike"]>>   <!-- Array -->
+```
+
+We can then access the properties like we would in JavaScript. 
+
+So using what we've learned we would be able to use them like so:
+
+```ejs
+Hello <<print $player.name>>!            <!-- Hello John! -->
+
+<<set $player.name = $nameChoices[1]>>   <!-- Set player name to "David" -->
+
+Hello <<print $player.name>>!            <!-- Hello David! -->
+```
+
+</p>
+</details>
+
+---
+
+<details>
+<summary>Displaying Images</summary>
+<p>
+
+Now that we know how to show variables, how do we display images in our story?
+
+Using the built-in [`Image`](https://www.motoslave.net/sugarcube/2/docs/#markup-image) markup:
+
+```ejs
+[img[media/favicon.png]]
+```
+
+We can also make it so that when a user clicks on the image they are taken to another passage (Link):
+
+```ejs
+[img[media/favicon.png][Home]]
+```
+
+You can also add a title to the image that shows on hover (Title):
+
+```ejs
+[img[Go Home|media/favicon.png][Home]]
+```
+
+And you can update variables when a user clicks on the image (Setter):
+
+```ejs
+[img[Go Home|media/favicon.png][Home][$location = "Home"]]
+```
+
+You can optionally use variables for all parts:
+
+```ejs
+<<set $goHomeImage = "media/favicon.png">>
+<<set $goHomeText = "Go Home">>
+<<set $goHomePassage = "Home">>
+<<set $location = "Bathroom">>
+
+[img[$goHomeText|$goHomeImage][$goHomePassage][$location = $goHomePassage]]
+```
+
+**Using HTML**
+
+```ejs
+<img src="media/favicon.png" data-passage="Home" data-setter="$location = 'Home'" />
+```
+
+</p>
+</details>
