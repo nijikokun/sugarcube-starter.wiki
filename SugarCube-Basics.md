@@ -363,6 +363,24 @@ You can create new passages by creating new `.twee` files and adding passages li
 
 
 <details>
+<summary><strong>Tagging Passages</strong></summary>
+<p>
+
+SugarCube contains [special tags](https://www.motoslave.net/sugarcube/2/docs/#special-tags) that tell SugarCube to do special things with that passage like the [`[script]`](https://www.motoslave.net/sugarcube/2/docs/#special-tag-script) tag:
+
+```markdown
+:: SpecialCode [script]
+console.log('hello world!')
+```
+
+Causes SugarCube to process the passage as a script. Multiple tags are comma separated. `[widget, nobr]`
+
+</p>
+</details>
+
+---
+
+<details>
 <summary><strong>Avoiding Whitespace</strong></summary>
 <p>
 
@@ -377,6 +395,7 @@ World
 ```
 
 To avoid this you can use the built-in [`<<nobr>>`](https://www.motoslave.net/sugarcube/2/docs/#macros-macro-nobr) macro:
+**Example**
 
 ```ejs
 :: Start
@@ -389,18 +408,8 @@ World
 <</nobr>>
 ```
 
-Another way is to use the [`[nobr]`](https://www.motoslave.net/sugarcube/2/docs/#special-tag-nobr) tag:
-
-```ejs
-:: Start [nobr]
-
-Hello
-
-World
-
-```
-
 This is useful when setting variables up inside passages to be later used to avoid large blocks of whitespace at the top of your passages.
 
 </p>
 </details>
+
