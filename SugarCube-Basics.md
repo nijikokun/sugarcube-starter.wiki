@@ -377,7 +377,6 @@ World
 ```
 
 To avoid this you can use the built-in [`<<nobr>>`](https://www.motoslave.net/sugarcube/2/docs/#macros-macro-nobr) macro:
-**Example**
 
 ```ejs
 :: Start
