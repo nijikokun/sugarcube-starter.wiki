@@ -10,7 +10,12 @@ New to Programming? Check out [JavaScript Fundamentals](https://javascript.info/
 <summary><strong>Setting and Updating Variables</strong></summary>
 <p>
 
-Variables let you keep track of things as the story progresses such as _health_ or _energy_. 
+[Variables](https://www.motoslave.net/sugarcube/2/docs/#twinescript-variables) let you keep track of things as the story progresses such as _health_ or _energy_. 
+
+SugarCube has two types of variables:
+
+- Story Variables - start with `$` (e.g. `$health`)
+- Temporary Variables - start with `_` (e.g. `_healthAfterDamage`)
 
 To set variables we use the built-in [`<<set>>`](https://www.motoslave.net/sugarcube/2/docs/#macros-macro-set) macro:
 
@@ -30,6 +35,9 @@ To set variables we use the built-in [`<<set>>`](https://www.motoslave.net/sugar
 
 <!-- Advanced Assignments -->
 <<set $health to $health ^ 2>>  <!-- XOR -->
+
+<!-- Temporary Assignment is the same -->
+<<set _healthAfterDamage to $health - 10>>
 ```
 
 If you're familiar with JavaScript you can use JavaScript notation:
@@ -62,6 +70,9 @@ If you're familiar with JavaScript you can use JavaScript notation:
 <!-- Assignments with Other Variables work too -->
 <<set $health /= $maxHealth>>
 <<set $health = $maxHealth / 2>>
+
+<!-- Temporary Assignment is the same -->
+<<set _healthAfterDamage = $health - 10>>
 ```
 
 Going forward we will be using JavaScript notation.
@@ -233,6 +244,33 @@ SugarCube adds a few [custom methods](https://www.motoslave.net/sugarcube/2/docs
 ```
 
 This is just scratching the surface. There is much more you can do with Arrays and Objecs!
+
+</p>
+</details>
+
+---
+
+<details>
+<summary><strong>Conditional Statements (if/else/elseif)</strong></summary>
+<p>
+
+Coming Soon. 
+
+See [`<<if>>`](https://www.motoslave.net/sugarcube/2/docs/#macros-macro-if)
+
+</p>
+</details>
+
+
+---
+
+<details>
+<summary><strong>Looping through Arrays</strong></summary>
+<p>
+
+Coming Soon. 
+
+See [`<<for>>`](https://www.motoslave.net/sugarcube/2/docs/#macros-macro-for) and [`<<capture>>`](https://www.motoslave.net/sugarcube/2/docs/#macros-macro-for)
 
 </p>
 </details>
