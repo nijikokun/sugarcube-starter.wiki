@@ -411,7 +411,7 @@ SugarCube contains [special tags](https://www.motoslave.net/sugarcube/2/docs/#sp
 console.log('hello world!')
 ```
 
-Causes SugarCube to process the passage as a script. Multiple tags are comma separated. `[widget, nobr]`
+Causes SugarCube to process the passage as a script. Multiple tags are space separated. `[widget nobr]`
 
 </p>
 </details>
