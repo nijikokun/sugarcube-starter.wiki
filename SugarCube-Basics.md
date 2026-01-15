@@ -254,9 +254,48 @@ This is just scratching the surface. There is much more you can do with Arrays a
 <summary><strong>Conditional Statements (if/else/elseif)</strong></summary>
 <p>
 
-Coming Soon. 
+Conditionally execute code or display text based on whether an expression evaluates to `true` or `false`.
 
-See [`<<if>>`](https://www.motoslave.net/sugarcube/2/docs/#macros-macro-if)
+Using the built-in [`<<if>>`](https://www.motoslave.net/sugarcube/2/docs/#macros-macro-if) macro:
+
+```ejs
+<<set $gold = 10>>
+
+<<if $gold > 5>>
+    You can afford the sword!
+<<else>>
+    You need more gold.
+<</if>>
+
+<!-- Else If -->
+<<if $gold >= 100>>
+    You are rich!
+<<elseif $gold >= 50>>
+    You are doing okay.
+<<else>>
+    You are poor.
+<</if>>
+
+<!-- Compound Conditions -->
+<<set $hasKey = true>>
+
+<<if $gold > 5 && $hasKey>>
+    You open the chest and take the treasure.
+<<elseif $gold > 5 || $hasKey>>
+    You have either the gold or the key, but not both.
+<</if>>
+```
+
+You can use standard JavaScript comparison operators:
+- `==` Equal
+- `!=` Not Equal
+- `>` Greater Than
+- `<` Less Than
+- `>=` Greater Than or Equal
+- `<=` Less Than or Equal
+- `&&` AND
+- `||` OR
+- `!` NOT
 
 </p>
 </details>
@@ -268,9 +307,49 @@ See [`<<if>>`](https://www.motoslave.net/sugarcube/2/docs/#macros-macro-if)
 <summary><strong>Looping through Arrays</strong></summary>
 <p>
 
-Coming Soon. 
+To iterate over arrays or ranges, use the built-in [`<<for>>`](https://www.motoslave.net/sugarcube/2/docs/#macros-macro-for) macro.
 
-See [`<<for>>`](https://www.motoslave.net/sugarcube/2/docs/#macros-macro-for) and [`<<capture>>`](https://www.motoslave.net/sugarcube/2/docs/#macros-macro-for)
+**Simple Range Loop:**
+
+```ejs
+<<for _i = 0; _i < 5; _i++>>
+    Row <<print _i + 1>>
+<</for>>
+```
+
+**Looping over an Array:**
+
+```ejs
+<<set $party = ["Alice", "Bob", "Charlie"]>>
+
+<<for _i = 0; _i < $party.length; _i++>>
+    Member: <<print $party[_i]>>
+<</for>>
+```
+
+**Using the Range syntax (Simpler):**
+
+```ejs
+<<set $party = ["Alice", "Bob", "Charlie"]>>
+
+<<for _member range $party>>
+    Member: <<print _member>>
+<</for>>
+```
+
+**Capturing Variables in Loops:**
+
+If you create links inside a loop that use the loop variable, you must use [`<<capture>>`](https://www.motoslave.net/sugarcube/2/docs/#macros-macro-capture) to "freeze" the variable's value for that link.
+
+```ejs
+<<for _i = 0; _i < $party.length; _i++>>
+    <<capture _i>>
+        <<link $party[_i]>>
+            <<print "You clicked on " + $party[_i]>>
+        <</link>>
+    <</capture>>
+<</for>>
+```
 
 </p>
 </details>
@@ -433,7 +512,6 @@ World
 ```
 
 To avoid this you can use the built-in [`<<nobr>>`](https://www.motoslave.net/sugarcube/2/docs/#macros-macro-nobr) macro:
-**Example**
 
 ```ejs
 :: Start
@@ -446,7 +524,186 @@ World
 <</nobr>>
 ```
 
+Or you can use the `nobr` tag on the passage itself:
+
+```markdown
+:: Start [nobr]
+
+Hello
+
+World
+```
+
 This is useful when setting variables up inside passages to be later used to avoid large blocks of whitespace at the top of your passages.
+
+</p>
+</details>
+
+---
+
+<details>
+<summary><strong>Interactive Macros</strong></summary>
+<p>
+
+SugarCube offers many macros for user interaction.
+
+**Buttons & Links:**
+Use [`<<button>>`](https://www.motoslave.net/sugarcube/2/docs/#macros-macro-button) or [`<<link>>`](https://www.motoslave.net/sugarcube/2/docs/#macros-macro-link) to run code when clicked.
+
+```ejs
+<<button "Click Me">>
+    <<set $clicked to true>>
+    <<goto "Next Passage">>
+<</button>>
+```
+
+**Input Boxes:**
+Use [`<<textbox>>`](https://www.motoslave.net/sugarcube/2/docs/#macros-macro-textbox) for string input and [`<<numberbox>>`](https://www.motoslave.net/sugarcube/2/docs/#macros-macro-numberbox) for numeric input.
+
+```ejs
+Enter your name: <<textbox "$name" "Guest">>
+Enter your age: <<numberbox "$age" 18>>
+```
+
+**Selection:**
+Use [`<<checkbox>>`](https://www.motoslave.net/sugarcube/2/docs/#macros-macro-checkbox), [`<<radiobutton>>`](https://www.motoslave.net/sugarcube/2/docs/#macros-macro-radiobutton), or [`<<cycle>>`](https://www.motoslave.net/sugarcube/2/docs/#macros-macro-cycle) for choices.
+
+```ejs
+<<checkbox "$agreed" false true>> I agree to the terms.
+
+Choose a class:
+<<radiobutton "$class" "warrior">> Warrior
+<<radiobutton "$class" "mage">> Mage
+
+Choose a color:
+<<cycle "$color" autoselect>>
+    <<option "Red">>
+    <<option "Blue">>
+    <<option "Green">>
+<</cycle>>
+```
+
+</p>
+</details>
+
+---
+
+<details>
+<summary><strong>Widgets (Creating Custom Macros)</strong></summary>
+<p>
+
+Widgets allow you to create your own macros using SugarCube code. They are defined in passages with the `widget` tag.
+
+**Defining a Widget:**
+Create a new passage, tag it with `widget`, and define your widget:
+
+```ejs
+:: MyWidgets [widget]
+
+<<widget "greet">>
+    Hello, _args[0]! Welcome to the game.
+<</widget>>
+```
+
+**Using the Widget:**
+You can now use `<<greet>>` anywhere in your story.
+
+```ejs
+<<greet "Player">>  <!-- Outputs: Hello, Player! Welcome to the game. -->
+```
+
+</p>
+</details>
+
+---
+
+<details>
+<summary><strong>Special Passages</strong></summary>
+<p>
+
+Special passages are passages with specific names that SugarCube uses for specific purposes.
+
+- **`Start`**: The very first passage displayed to the player (configurable).
+- **`StoryInit`**: Runs once at the very beginning *before* the first passage. Use this to initialize variables.
+- **`StoryTitle`**: Sets the name of your story (used for saves and display).
+- **`StorySubtitle`**: Sets a subtitle to be displayed in the sidebar.
+- **`StoryAuthor`**: Sets the author name to be displayed in the sidebar.
+- **`StoryBanner`**: Content here is displayed as a banner in the sidebar.
+- **`StoryCaption`**: Displayed in the sidebar (UI bar). Good for stats or menus.
+- **`StoryMenu`**: Adds custom buttons to the sidebar menu.
+- **`StoryInterface`**: allows you to completely override the HTML structure of the page.
+- **`PassageReady`**: Runs *before* every passage is rendered.
+- **`PassageHeader`**: Displayed at the *top* of every passage.
+- **`PassageFooter`**: Displayed at the *bottom* of every passage.
+- **`PassageDone`**: Runs *after* every passage is rendered.
+
+</p>
+</details>
+
+---
+
+<details>
+<summary><strong>Special Tags</strong></summary>
+<p>
+
+Tags can be added to passages to give them special behavior.
+
+- **`widget`**: Defines the passage as a location for widget definitions.
+- **`nobr`**: Removes all line breaks from the passage (equivalent to wrapping the standard passage in `<<nobr>>`).
+- **`script`**: Treats the passage content as JavaScript to be executed at startup.
+- **`stylesheet`**: Treats the passage content as CSS to be loaded at startup.
+- **`init`**: Runs the passage at startup (similar to `StoryInit`, useful for libraries).
+
+</p>
+</details>
+
+---
+
+<details>
+<summary><strong>Story History & Saving</strong></summary>
+<p>
+
+SugarCube automatically tracks "moments" in history. A new moment is created **only during passage navigation**.
+
+**Important:**
+
+Code run *inside* a passage (like clicking a button that sets a variable) does NOT create a new moment. If the player saves the game immediately after clicking that button, the change will NOT be saved because the save loads the state at the start of the current passage.
+
+**Forcing a History Moment:**
+
+To ensure state is saved after an interaction without moving to a *new* location, you can "reload" the current passage to force a new moment:
+
+```ejs
+<<button "Save Changes">>
+    <<set $someVar to true>>
+    <<goto passage()>>
+<</button>>
+```
+
+This refreshes the page and captures the specific variable changes in a new history state.
+
+</p>
+</details>
+
+---
+
+<details>
+<summary><strong>Test Mode</strong></summary>
+<p>
+
+You can enable Test Mode to help debug your story.
+
+**Enabling:**
+In Twine 2, use "Test Story".
+In code (for development builds), you can force it:
+```javascript
+Config.debug = true;
+```
+
+**Features:**
+- **Debug View**: Shows hidden macros and code structure in the passage.
+- **Watch List**: Monitor variables in real-time.
+- **DOM Explorer**: See the HTML structure.
 
 </p>
 </details>
