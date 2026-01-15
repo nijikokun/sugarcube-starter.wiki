@@ -5,6 +5,7 @@ New to Programming? Check out [JavaScript Fundamentals](https://javascript.info/
 
 - [[SugarCube Basics]]
 - [[SugarCube Widgets]] 🆕 
+- [[SugarCube Examples]]
 
 # Official Resources
 
