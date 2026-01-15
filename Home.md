@@ -3,9 +3,9 @@ New to Programming? Check out [JavaScript Fundamentals](https://javascript.info/
 
 # Guides
 
-- [[SugarCube Basics]]
-- [[SugarCube Widgets]] 🆕 
-- [[SugarCube Examples]]
+- [[SugarCube Basics]] - Learn the basics!
+- [[SugarCube Widgets]] - Useful Widgets 🆕 
+- [[SugarCube Examples]] - Modular Game Mechanics & Examples 🆕
 
 # Official Resources
 
