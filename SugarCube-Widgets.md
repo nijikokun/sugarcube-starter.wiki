@@ -1,4 +1,4 @@
-# Useful Widgets
+# Useful SugarCube Widgets
 
 Widgets allow you to create reusable shorthand for complex code. Below are several "Plug-and-Play" widgets you can use in your story.
 
