@@ -4,8 +4,6 @@ New to Programming? Check out [JavaScript Fundamentals](https://javascript.info/
 # Guides
 
 - [[SugarCube Basics]]
-- [[SugarCube Macros]]
-- [[SugarCube Snippets]]
 
 # Official Resources
 
