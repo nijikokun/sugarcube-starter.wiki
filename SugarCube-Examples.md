@@ -1,0 +1,2144 @@
+This document provides "Plug-and-Play" examples for implementing common game mechanics in SugarCube. Each example includes initialization code (for `StoryInit`), the core logic, and usage examples.
+
+## How to use these
+
+1. **StoryInit Code**: Place this in a passage named `StoryInit` to initialize variables when the story starts.
+2. **Widget Code**: Create a passage tagged `widget` (e.g., named `Widgets`) and paste widget definitions there.
+3. **JavaScript Code**: Place in your Story JavaScript (Twine 2) or a `script`-tagged passage (Twine 1/Twee).
+4. **Usage**: Copy the usage examples into your normal story passages.
+
+---
+
+<details>
+<summary><strong>1. Basic Inventory System</strong></summary>
+<p>
+
+A simple array-based inventory system for managing items, with add, remove, and check functions.
+
+**StoryInit Code:**
+```ejs
+:: StoryInit
+<<set $inventory to []>>
+<<set $maxInventory to 20>>
+```
+
+**Widget Code:**
+```html
+<<widget "addItem">>
+    <<if $inventory.length < $maxInventory>>
+        <<run $inventory.push(_args[0])>>
+        <<if _args[1]>>
+            <span style="color: #4cd137;">+ _args[0]</span>
+        <</if>>
+    <<else>>
+        <span style="color: #e84118;">Inventory full!</span>
+    <</if>>
+<</widget>>
+
+<<widget "removeItem">>
+    <<set _idx to $inventory.indexOf(_args[0])>>
+    <<if _idx > -1>>
+        <<run $inventory.splice(_idx, 1)>>
+        <<if _args[1]>>
+            <span style="color: #e84118;">- _args[0]</span>
+        <</if>>
+    <</if>>
+<</widget>>
+
+<<widget "hasItem">>
+    <<set _result to $inventory.includes(_args[0])>>
+<</widget>>
+
+<<widget "countItem">>
+    <<set _count to $inventory.filter(function(i) { return i === _args[0]; }).length>>
+    <<print _count>>
+<</widget>>
+
+<<widget "showInventory">>
+    <<if $inventory.length === 0>>
+        //Your inventory is empty.//
+    <<else>>
+        <<set _grouped to {}>>
+        <<for _item range $inventory>>
+            <<set _grouped[_item] to (_grouped[_item] || 0) + 1>>
+        <</for>>
+        <<for _name, _qty range _grouped>>
+            <div>_name <<if _qty > 1>>(x_qty)<</if>></div>
+        <</for>>
+    <</if>>
+<</widget>>
+```
+
+**Usage:**
+```ejs
+/* Adding items (second arg shows feedback) */
+<<addItem "Health Potion" true>>
+<<addItem "Iron Sword" true>>
+<<addItem "Gold Coin">>
+
+/* Removing items */
+<<removeItem "Health Potion" true>>
+
+/* Check if player has item */
+<<hasItem "Iron Sword">>
+<<if _result>>
+    You grip your sword tightly.
+<</if>>
+
+/* Count specific items */
+You have <<countItem "Gold Coin">> gold coins.
+
+/* Display full inventory */
+<<showInventory>>
+```
+
+</p>
+</details>
+
+---
+
+<details>
+<summary><strong>2. Stacked Inventory with Quantities</strong></summary>
+<p>
+
+An object-based inventory where items stack with quantities. Better for games with many stackable items.
+
+**StoryInit Code:**
+```ejs
+:: StoryInit
+<<set $inv to {}>>
+```
+
+**Widget Code:**
+```html
+<<widget "give">>
+    <<set _item to _args[0]>>
+    <<set _qty to _args[1] || 1>>
+    <<set $inv[_item] to ($inv[_item] || 0) + _qty>>
+    <<if _args[2]>>
+        <span style="color: #4cd137;">+ _qty _item</span>
+    <</if>>
+<</widget>>
+
+<<widget "take">>
+    <<set _item to _args[0]>>
+    <<set _qty to _args[1] || 1>>
+    <<if $inv[_item] >= _qty>>
+        <<set $inv[_item] -= _qty>>
+        <<if $inv[_item] <= 0>>
+            <<run delete $inv[_item]>>
+        <</if>>
+        <<if _args[2]>>
+            <span style="color: #e84118;">- _qty _item</span>
+        <</if>>
+        <<set _success to true>>
+    <<else>>
+        <<set _success to false>>
+    <</if>>
+<</widget>>
+
+<<widget "has">>
+    <<set _item to _args[0]>>
+    <<set _qty to _args[1] || 1>>
+    <<set _result to ($inv[_item] || 0) >= _qty>>
+<</widget>>
+
+<<widget "invList">>
+    <<set _items to Object.keys($inv)>>
+    <<if _items.length === 0>>
+        //Empty//
+    <<else>>
+        <<for _item range _items>>
+            <div>_item: <<print $inv[_item]>></div>
+        <</for>>
+    <</if>>
+<</widget>>
+```
+
+**Usage:**
+```ejs
+/* Give items */
+<<give "Gold" 50 true>>
+<<give "Potion" 3 true>>
+
+/* Take items (returns _success) */
+<<take "Gold" 25 true>>
+<<if _success>>Transaction complete.<</if>>
+
+/* Check quantities */
+<<has "Gold" 100>>
+<<if _result>>You're rich!<<else>>You need more gold.<</if>>
+
+/* List inventory */
+<<invList>>
+```
+
+</p>
+</details>
+
+---
+
+<details>
+<summary><strong>3. Turn-Based Combat System</strong></summary>
+<p>
+
+A basic turn-based combat system with attack, defend, and flee options.
+
+**StoryInit Code:**
+```ejs
+:: StoryInit
+<<set $player to {
+    name: "Hero",
+    hp: 100,
+    maxHp: 100,
+    atk: 15,
+    def: 5
+}>>
+```
+
+**Widget Code:**
+```html
+<<widget "initCombat">>
+    <<set $enemy to {
+        name: _args[0],
+        hp: _args[1],
+        maxHp: _args[1],
+        atk: _args[2],
+        def: _args[3]
+    }>>
+    <<set $inCombat to true>>
+    <<set $defending to false>>
+<</widget>>
+
+<<widget "combatStatus">>
+    <div style="display: flex; justify-content: space-between; margin-bottom: 1em;">
+        <div>
+            <strong>$player.name</strong><br>
+            HP: $player.hp / $player.maxHp
+        </div>
+        <div style="text-align: right;">
+            <strong>$enemy.name</strong><br>
+            HP: $enemy.hp / $enemy.maxHp
+        </div>
+    </div>
+<</widget>>
+
+<<widget "playerAttack">>
+    <<set _dmg to Math.max(1, $player.atk - $enemy.def + random(-3, 3))>>
+    <<set $enemy.hp to Math.max(0, $enemy.hp - _dmg)>>
+    You deal <strong>_dmg</strong> damage to $enemy.name!
+    <<if $enemy.hp <= 0>>
+        <br><span style="color: #4cd137;">**Victory!** You defeated $enemy.name!</span>
+        <<set $inCombat to false>>
+    <<else>>
+        <<enemyTurn>>
+    <</if>>
+<</widget>>
+
+<<widget "playerDefend">>
+    <<set $defending to true>>
+    You raise your guard!
+    <<enemyTurn>>
+<</widget>>
+
+<<widget "enemyTurn">>
+    <<set _enemyDmg to Math.max(1, $enemy.atk - $player.def + random(-3, 3))>>
+    <<if $defending>>
+        <<set _enemyDmg to Math.floor(_enemyDmg / 2)>>
+        <<set $defending to false>>
+    <</if>>
+    <<set $player.hp to Math.max(0, $player.hp - _enemyDmg)>>
+    <br>$enemy.name attacks for <strong>_enemyDmg</strong> damage!
+    <<if $player.hp <= 0>>
+        <br><span style="color: #e84118;">**Defeat!** You have fallen...</span>
+        <<set $inCombat to false>>
+    <</if>>
+<</widget>>
+
+<<widget "attemptFlee">>
+    <<if random(1, 100) <= 40>>
+        <span style="color: #f39c12;">You escaped!</span>
+        <<set $inCombat to false>>
+    <<else>>
+        You failed to escape!
+        <<enemyTurn>>
+    <</if>>
+<</widget>>
+```
+
+**Usage:**
+```ejs
+/* Start combat */
+<<initCombat "Goblin" 30 10 3>>
+
+/* Combat loop passage */
+:: Combat
+<<if $inCombat>>
+    <<combatStatus>>
+
+    <<link "Attack">><<playerAttack>><<replace "#result">><<include "Combat">><</replace>><</link>>
+    <<link "Defend">><<playerDefend>><<replace "#result">><<include "Combat">><</replace>><</link>>
+    <<link "Flee">><<attemptFlee>><<replace "#result">><<include "Combat">><</replace>><</link>>
+
+    <div id="result"></div>
+<<else>>
+    [[Continue|After Combat]]
+<</if>>
+```
+
+</p>
+</details>
+
+---
+
+<details>
+<summary><strong>4. Day/Night Time System</strong></summary>
+<p>
+
+Track in-game time with a day/night cycle that affects gameplay.
+
+**StoryInit Code:**
+```ejs
+:: StoryInit
+<<set $time to {
+    hour: 8,
+    day: 1,
+    dayName: "Monday"
+}>>
+<<set $dayNames to ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]>>
+```
+
+**Widget Code:**
+```html
+<<widget "advanceTime">>
+    <<set _hours to _args[0] || 1>>
+    <<set $time.hour += _hours>>
+    <<for ; $time.hour >= 24 ; >>
+        <<set $time.hour -= 24>>
+        <<set $time.day++>>
+        <<set $time.dayName to $dayNames[$time.day % 7]>>
+    <</for>>
+<</widget>>
+
+<<widget "showTime">>
+    <<set _period to "">>
+    <<if $time.hour >= 5 && $time.hour < 12>>
+        <<set _period to "Morning">>
+    <<elseif $time.hour >= 12 && $time.hour < 17>>
+        <<set _period to "Afternoon">>
+    <<elseif $time.hour >= 17 && $time.hour < 21>>
+        <<set _period to "Evening">>
+    <<else>>
+        <<set _period to "Night">>
+    <</if>>
+    <span>Day $time.day ($time.dayName) - <<print String($time.hour).padStart(2, '0')>>:00 (_period)</span>
+<</widget>>
+
+<<widget "isNight">>
+    <<set _result to ($time.hour >= 21 || $time.hour < 5)>>
+<</widget>>
+
+<<widget "isDaytime">>
+    <<set _result to ($time.hour >= 5 && $time.hour < 21)>>
+<</widget>>
+
+<<widget "waitUntil">>
+    <<set _target to _args[0]>>
+    <<if $time.hour < _target>>
+        <<set _wait to _target - $time.hour>>
+    <<else>>
+        <<set _wait to (24 - $time.hour) + _target>>
+    <</if>>
+    <<advanceTime _wait>>
+    You wait until <<print String(_target).padStart(2, '0')>>:00...
+<</widget>>
+```
+
+**Usage:**
+```ejs
+/* Display current time */
+<<showTime>>
+
+/* Advance time */
+<<advanceTime 2>>  /* 2 hours pass */
+
+/* Check time of day */
+<<isNight>>
+<<if _result>>
+    The streets are dark and dangerous.
+<<else>>
+    The sun shines brightly.
+<</if>>
+
+/* Wait until specific hour */
+<<waitUntil 8>>  /* Wait until 8:00 AM */
+
+/* Conditional content based on time */
+<<isDaytime>>
+<<if _result>>
+    The shop is open. [[Enter Shop|Shop]]
+<<else>>
+    The shop is closed. Come back during the day.
+<</if>>
+```
+
+</p>
+</details>
+
+---
+
+<details>
+<summary><strong>5. Shop System</strong></summary>
+<p>
+
+A complete shop system with buying, selling, and stock management.
+
+**StoryInit Code:**
+```ejs
+:: StoryInit
+<<set $gold to 100>>
+<<set $shopStock to {
+    "Health Potion": { price: 25, qty: 10 },
+    "Iron Sword": { price: 100, qty: 3 },
+    "Leather Armor": { price: 75, qty: 5 },
+    "Torch": { price: 5, qty: 20 }
+}>>
+<<set $sellMultiplier to 0.5>>  /* Sell for 50% of buy price */
+```
+
+**Widget Code:**
+```html
+<<widget "shopDisplay">>
+    <div style="border: 1px solid #555; padding: 1em; background: #222;">
+        <div style="display: flex; justify-content: space-between; border-bottom: 1px solid #444; padding-bottom: 0.5em; margin-bottom: 1em;">
+            <strong>Item</strong>
+            <strong>Price / Stock</strong>
+        </div>
+        <<for _item, _data range $shopStock>>
+            <<if _data.qty > 0>>
+                <<capture _item, _data>>
+                <div style="display: flex; justify-content: space-between; margin: 0.5em 0;">
+                    <span>_item</span>
+                    <span>
+                        _data.price G (<<print _data.qty>> left)
+                        <<if $gold >= _data.price>>
+                            <<link "[Buy]">>
+                                <<set $gold -= _data.price>>
+                                <<set $shopStock[_item].qty-->>
+                                <<give _item 1>>
+                                <<replace "#shop">><<shopDisplay>><</replace>>
+                                <<replace "#gold">>$gold<</replace>>
+                            <</link>>
+                        <<else>>
+                            <span style="color: #888;">[Buy]</span>
+                        <</if>>
+                    </span>
+                </div>
+                <</capture>>
+            <</if>>
+        <</for>>
+    </div>
+<</widget>>
+
+<<widget "sellDisplay">>
+    <div style="border: 1px solid #555; padding: 1em; background: #222;">
+        <<set _items to Object.keys($inv)>>
+        <<if _items.length === 0>>
+            //Nothing to sell.//
+        <<else>>
+            <<for _item range _items>>
+                <<capture _item>>
+                <<set _sellPrice to Math.floor(($shopStock[_item]?.price || 10) * $sellMultiplier)>>
+                <div style="display: flex; justify-content: space-between; margin: 0.5em 0;">
+                    <span>_item (x<<print $inv[_item]>>)</span>
+                    <span>
+                        <<link "[Sell for " + _sellPrice + "G]">>
+                            <<set $gold += _sellPrice>>
+                            <<take _item 1>>
+                            <<replace "#sell">><<sellDisplay>><</replace>>
+                            <<replace "#gold">>$gold<</replace>>
+                        <</link>>
+                    </span>
+                </div>
+                <</capture>>
+            <</for>>
+        <</if>>
+    </div>
+<</widget>>
+```
+
+**Usage:**
+```ejs
+:: Shop
+<h2>General Store</h2>
+<p>Your Gold: <span id="gold">$gold</span> G</p>
+
+<h3>Buy</h3>
+<div id="shop"><<shopDisplay>></div>
+
+<h3>Sell</h3>
+<div id="sell"><<sellDisplay>></div>
+
+[[Leave Shop|Town]]
+```
+
+</p>
+</details>
+
+---
+
+<details>
+<summary><strong>6. Experience & Leveling System</strong></summary>
+<p>
+
+Track experience points and handle level ups with stat increases.
+
+**StoryInit Code:**
+```ejs
+:: StoryInit
+<<set $player to {
+    name: "Hero",
+    level: 1,
+    xp: 0,
+    xpToNext: 100,
+    hp: 50,
+    maxHp: 50,
+    str: 10,
+    def: 5,
+    statPoints: 0
+}>>
+```
+
+**Widget Code:**
+```html
+<<widget "giveXP">>
+    <<set _amount to _args[0]>>
+    <<set $player.xp += _amount>>
+    <span style="color: #f1c40f;">+_amount XP</span>
+    <<for ; $player.xp >= $player.xpToNext ; >>
+        <<levelUp>>
+    <</for>>
+<</widget>>
+
+<<widget "levelUp">>
+    <<set $player.xp -= $player.xpToNext>>
+    <<set $player.level++>>
+    <<set $player.xpToNext to Math.floor($player.xpToNext * 1.5)>>
+    <<set $player.maxHp += 10>>
+    <<set $player.hp to $player.maxHp>>
+    <<set $player.statPoints += 3>>
+    <div style="color: #e74c3c; font-weight: bold; margin: 0.5em 0; padding: 0.5em; border: 2px solid #e74c3c; background: rgba(231,76,60,0.1);">
+        **LEVEL UP!** You are now level $player.level!<br>
+        +10 Max HP | +3 Stat Points
+    </div>
+<</widget>>
+
+<<widget "showStats">>
+    <div style="background: #222; padding: 1em; border: 1px solid #444;">
+        <strong>$player.name</strong> - Level $player.level<br>
+        XP: $player.xp / $player.xpToNext<br>
+        HP: $player.hp / $player.maxHp<br>
+        STR: $player.str | DEF: $player.def<br>
+        <<if $player.statPoints > 0>>
+            <div style="margin-top: 0.5em; color: #f1c40f;">
+                Stat Points: $player.statPoints
+            </div>
+        <</if>>
+    </div>
+<</widget>>
+
+<<widget "allocateStat">>
+    <<if $player.statPoints > 0>>
+        <<set $player.statPoints-->>
+        <<if _args[0] === "str">>
+            <<set $player.str++>>
+        <<elseif _args[0] === "def">>
+            <<set $player.def++>>
+        <<elseif _args[0] === "hp">>
+            <<set $player.maxHp += 5>>
+            <<set $player.hp += 5>>
+        <</if>>
+    <</if>>
+<</widget>>
+```
+
+**Usage:**
+```ejs
+/* Award XP after defeating enemy */
+You defeated the goblin!
+<<giveXP 35>>
+
+/* Show character stats */
+<<showStats>>
+
+/* Stat allocation screen */
+<<if $player.statPoints > 0>>
+    <p>Allocate your stat points:</p>
+    <<link "+1 Strength">><<allocateStat "str">><<replace "#stats">><<showStats>><</replace>><</link>>
+    <<link "+1 Defense">><<allocateStat "def">><<replace "#stats">><<showStats>><</replace>><</link>>
+    <<link "+5 Max HP">><<allocateStat "hp">><<replace "#stats">><<showStats>><</replace>><</link>>
+    <div id="stats"><<showStats>></div>
+<</if>>
+```
+
+</p>
+</details>
+
+---
+
+<details>
+<summary><strong>7. Random Encounters</strong></summary>
+<p>
+
+Trigger random events while traveling between locations.
+
+**StoryInit Code:**
+```ejs
+:: StoryInit
+<<set $encounterChance to 30>>  /* 30% chance */
+<<set $encounters to [
+    { name: "Bandit Attack", passage: "BanditFight", weight: 3 },
+    { name: "Lost Traveler", passage: "Traveler", weight: 2 },
+    { name: "Hidden Treasure", passage: "Treasure", weight: 1 },
+    { name: "Wild Animal", passage: "AnimalEncounter", weight: 4 }
+]>>
+```
+
+**Widget Code:**
+```html
+<<widget "checkEncounter">>
+    <<set _roll to random(1, 100)>>
+    <<if _roll <= $encounterChance>>
+        /* Weighted random selection */
+        <<set _totalWeight to 0>>
+        <<for _enc range $encounters>>
+            <<set _totalWeight += _enc.weight>>
+        <</for>>
+        <<set _pick to random(1, _totalWeight)>>
+        <<set _cumulative to 0>>
+        <<for _enc range $encounters>>
+            <<set _cumulative += _enc.weight>>
+            <<if _pick <= _cumulative>>
+                <<set $currentEncounter to _enc>>
+                <<break>>
+            <</if>>
+        <</for>>
+        <<set _hasEncounter to true>>
+    <<else>>
+        <<set _hasEncounter to false>>
+    <</if>>
+<</widget>>
+
+<<widget "travel">>
+    <<set _destination to _args[0]>>
+    <<checkEncounter>>
+    <<if _hasEncounter>>
+        <div style="border: 2px solid #e74c3c; padding: 1em; margin: 1em 0; background: rgba(231,76,60,0.1);">
+            <strong>Random Encounter!</strong><br>
+            $currentEncounter.name
+            <<set $afterEncounter to _destination>>
+            [[Proceed|$currentEncounter.passage]]
+        </div>
+    <<else>>
+        You travel safely.
+        [[Continue|_destination]]
+    <</if>>
+<</widget>>
+```
+
+**Usage:**
+```ejs
+/* Travel with encounter check */
+<<travel "ForestClearing">>
+
+/* Or inline usage */
+You decide to head towards the mountains.
+<<checkEncounter>>
+<<if _hasEncounter>>
+    But something blocks your path!
+    [[Face it|$currentEncounter.passage]]
+<<else>>
+    The journey is uneventful.
+    [[Arrive at Mountains|Mountains]]
+<</if>>
+
+/* After encounter, return to destination */
+:: BanditFight
+You defeated the bandits!
+[[Continue Journey|$afterEncounter]]
+```
+
+</p>
+</details>
+
+---
+
+<details>
+<summary><strong>8. Crafting System</strong></summary>
+<p>
+
+Combine items to create new ones based on recipes.
+
+**StoryInit Code:**
+```ejs
+:: StoryInit
+<<set $recipes to [
+    {
+        result: "Health Potion",
+        ingredients: { "Herb": 2, "Water Flask": 1 },
+        qty: 1
+    },
+    {
+        result: "Iron Sword",
+        ingredients: { "Iron Ore": 3, "Wood": 1 },
+        qty: 1
+    },
+    {
+        result: "Torch",
+        ingredients: { "Wood": 1, "Cloth": 1 },
+        qty: 3
+    }
+]>>
+```
+
+**Widget Code:**
+```html
+<<widget "canCraft">>
+    <<set _recipe to _args[0]>>
+    <<set _canMake to true>>
+    <<for _item, _needed range _recipe.ingredients>>
+        <<if ($inv[_item] || 0) < _needed>>
+            <<set _canMake to false>>
+            <<break>>
+        <</if>>
+    <</for>>
+<</widget>>
+
+<<widget "craft">>
+    <<set _recipe to _args[0]>>
+    <<canCraft _recipe>>
+    <<if _canMake>>
+        <<for _item, _needed range _recipe.ingredients>>
+            <<take _item _needed>>
+        <</for>>
+        <<give _recipe.result _recipe.qty>>
+        <span style="color: #4cd137;">Crafted _recipe.qty x _recipe.result!</span>
+    <<else>>
+        <span style="color: #e84118;">Missing ingredients!</span>
+    <</if>>
+<</widget>>
+
+<<widget "showRecipes">>
+    <div style="background: #222; padding: 1em; border: 1px solid #444;">
+        <<for _i, _recipe range $recipes>>
+            <<capture _recipe>>
+            <div style="margin-bottom: 1em; padding-bottom: 0.5em; border-bottom: 1px solid #333;">
+                <strong>_recipe.result</strong> (x_recipe.qty)<br>
+                <span style="font-size: 0.9em; color: #888;">
+                    Requires:
+                    <<for _item, _qty range _recipe.ingredients>>
+                        _qty x _item,
+                    <</for>>
+                </span><br>
+                <<canCraft _recipe>>
+                <<if _canMake>>
+                    <<link "[Craft]">>
+                        <<craft _recipe>>
+                        <<replace "#recipes">><<showRecipes>><</replace>>
+                    <</link>>
+                <<else>>
+                    <span style="color: #666;">[Craft]</span>
+                <</if>>
+            </div>
+            <</capture>>
+        <</for>>
+    </div>
+<</widget>>
+```
+
+**Usage:**
+```ejs
+:: Crafting Table
+<h2>Crafting</h2>
+
+<h3>Your Materials:</h3>
+<<invList>>
+
+<h3>Recipes:</h3>
+<div id="recipes"><<showRecipes>></div>
+
+[[Leave|Workshop]]
+```
+
+</p>
+</details>
+
+---
+
+<details>
+<summary><strong>9. Hunger & Survival System</strong></summary>
+<p>
+
+Track hunger, thirst, and energy for survival gameplay.
+
+**StoryInit Code:**
+```ejs
+:: StoryInit
+<<set $survival to {
+    hunger: 100,
+    thirst: 100,
+    energy: 100
+}>>
+<<set $survivalRates to {
+    hungerPerHour: 4,
+    thirstPerHour: 6,
+    energyPerHour: 3
+}>>
+```
+
+**Widget Code:**
+```html
+<<widget "updateSurvival">>
+    <<set _hours to _args[0] || 1>>
+    <<set $survival.hunger to Math.max(0, $survival.hunger - ($survivalRates.hungerPerHour * _hours))>>
+    <<set $survival.thirst to Math.max(0, $survival.thirst - ($survivalRates.thirstPerHour * _hours))>>
+    <<set $survival.energy to Math.max(0, $survival.energy - ($survivalRates.energyPerHour * _hours))>>
+    <<checkSurvivalStatus>>
+<</widget>>
+
+<<widget "checkSurvivalStatus">>
+    <<if $survival.hunger <= 0 || $survival.thirst <= 0>>
+        <<set $survival.dead to true>>
+    <<else>>
+        <<set $survival.dead to false>>
+    <</if>>
+<</widget>>
+
+<<widget "survivalBar">>
+    <<set _val to _args[0]>>
+    <<set _max to _args[1] || 100>>
+    <<set _color to _args[2] || "#4cd137">>
+    <<if _val < 25>><<set _color to "#e84118">><</if>>
+    <<if _val < 50 && _val >= 25>><<set _color to "#f39c12">><</if>>
+    <div style="display: inline-block; width: 100px; height: 10px; background: #333; border: 1px solid #555;">
+        <div @style="'width:' + (_val/_max*100) + '%; height:100%; background:' + _color + ';'"></div>
+    </div>
+<</widget>>
+
+<<widget "survivalStatus">>
+    <div style="background: #1a1a1a; padding: 0.5em; border: 1px solid #333; font-size: 0.9em;">
+        Hunger: <<survivalBar $survival.hunger>> <<print $survival.hunger>>%<br>
+        Thirst: <<survivalBar $survival.thirst>> <<print $survival.thirst>>%<br>
+        Energy: <<survivalBar $survival.energy>> <<print $survival.energy>>%
+    </div>
+<</widget>>
+
+<<widget "eat">>
+    <<set _food to _args[0]>>
+    <<set _restore to _args[1] || 20>>
+    <<if $inv[_food] > 0>>
+        <<take _food 1>>
+        <<set $survival.hunger to Math.min(100, $survival.hunger + _restore)>>
+        <span style="color: #4cd137;">You eat the _food. (+_restore hunger)</span>
+    <<else>>
+        <span style="color: #e84118;">You don't have any _food!</span>
+    <</if>>
+<</widget>>
+
+<<widget "drink">>
+    <<set _item to _args[0]>>
+    <<set _restore to _args[1] || 25>>
+    <<if $inv[_item] > 0>>
+        <<take _item 1>>
+        <<set $survival.thirst to Math.min(100, $survival.thirst + _restore)>>
+        <span style="color: #4cd137;">You drink the _item. (+_restore thirst)</span>
+    <<else>>
+        <span style="color: #e84118;">You don't have any _item!</span>
+    <</if>>
+<</widget>>
+
+<<widget "rest">>
+    <<set _hours to _args[0] || 8>>
+    <<set $survival.energy to Math.min(100, $survival.energy + (_hours * 12))>>
+    <<updateSurvival _hours>>
+    You rest for _hours hours.
+<</widget>>
+```
+
+**Usage:**
+```ejs
+/* Display survival status (good for PassageHeader or sidebar) */
+<<survivalStatus>>
+
+/* Time passes (call when traveling, etc.) */
+<<updateSurvival 2>>  /* 2 hours pass */
+
+/* Check for death */
+<<if $survival.dead>>
+    <<goto "GameOver">>
+<</if>>
+
+/* Consume food/water */
+<<link "Eat Rations">><<eat "Rations" 30>><<replace "#status">><<survivalStatus>><</replace>><</link>>
+<<link "Drink Water">><<drink "Water Flask" 35>><<replace "#status">><<survivalStatus>><</replace>><</link>>
+
+/* Rest */
+<<link "Make Camp (Rest 8 hours)">><<rest 8>><<replace "#status">><<survivalStatus>><</replace>><</link>>
+```
+
+</p>
+</details>
+
+---
+
+<details>
+<summary><strong>10. NPC Relationship/Affection System</strong></summary>
+<p>
+
+Track relationships with NPCs that affect dialogue and story outcomes.
+
+**StoryInit Code:**
+```ejs
+:: StoryInit
+<<set $relationships to {
+    "Elena": { affection: 0, title: "Stranger" },
+    "Marcus": { affection: 0, title: "Stranger" },
+    "Lyra": { affection: 0, title: "Stranger" }
+}>>
+<<set $relationshipTiers to [
+    { min: -100, max: -50, title: "Enemy" },
+    { min: -50, max: -10, title: "Disliked" },
+    { min: -10, max: 10, title: "Stranger" },
+    { min: 10, max: 30, title: "Acquaintance" },
+    { min: 30, max: 60, title: "Friend" },
+    { min: 60, max: 85, title: "Close Friend" },
+    { min: 85, max: 101, title: "Beloved" }
+]>>
+```
+
+**Widget Code:**
+```html
+<<widget "changeAffection">>
+    <<set _npc to _args[0]>>
+    <<set _amount to _args[1]>>
+    <<set $relationships[_npc].affection to Math.max(-100, Math.min(100, $relationships[_npc].affection + _amount))>>
+    /* Update title */
+    <<for _tier range $relationshipTiers>>
+        <<if $relationships[_npc].affection >= _tier.min && $relationships[_npc].affection < _tier.max>>
+            <<set $relationships[_npc].title to _tier.title>>
+            <<break>>
+        <</if>>
+    <</for>>
+    <<if _args[2]>>
+        <<if _amount > 0>>
+            <span style="color: #e91e63;">_npc +_amount</span>
+        <<else>>
+            <span style="color: #9e9e9e;">_npc _amount</span>
+        <</if>>
+    <</if>>
+<</widget>>
+
+<<widget "showRelationship">>
+    <<set _npc to _args[0]>>
+    <<set _rel to $relationships[_npc]>>
+    <<set _pct to (_rel.affection + 100) / 2>>
+    <div style="margin: 0.5em 0;">
+        <strong>_npc</strong> - _rel.title<br>
+        <div style="width: 150px; height: 8px; background: #333; border: 1px solid #555; display: inline-block;">
+            <div @style="'width:' + _pct + '%; height:100%; background: linear-gradient(to right, #e84118, #f39c12, #4cd137);'"></div>
+        </div>
+        <span style="font-size: 0.8em;"><<print _rel.affection>></span>
+    </div>
+<</widget>>
+
+<<widget "relationshipCheck">>
+    <<set _npc to _args[0]>>
+    <<set _min to _args[1]>>
+    <<set _result to $relationships[_npc].affection >= _min>>
+<</widget>>
+
+<<widget "showAllRelationships">>
+    <<for _npc, _rel range $relationships>>
+        <<showRelationship _npc>>
+    <</for>>
+<</widget>>
+```
+
+**Usage:**
+```ejs
+/* Dialogue choice that affects relationship */
+<<link "\"You look lovely today.\"">>
+    <<changeAffection "Elena" 5 true>>
+    Elena blushes. "Thank you..."
+<</link>>
+
+<<link "\"I don't have time for this.\"">>
+    <<changeAffection "Elena" -3 true>>
+    Elena looks hurt.
+<</link>>
+
+/* Check relationship for special options */
+<<relationshipCheck "Elena" 30>>
+<<if _result>>
+    Elena smiles warmly at you.
+    [[Talk privately|ElenaPrivate]]
+<</if>>
+
+/* Show relationship status */
+<<showRelationship "Elena">>
+
+/* Show all relationships (for a menu/journal) */
+<h3>Relationships</h3>
+<<showAllRelationships>>
+```
+
+</p>
+</details>
+
+---
+
+<details>
+<summary><strong>11. Map & Location Navigation</strong></summary>
+<p>
+
+Track player location and manage accessible areas.
+
+**StoryInit Code:**
+```ejs
+:: StoryInit
+<<set $location to "Village">>
+<<set $locations to {
+    "Village": {
+        name: "Peaceful Village",
+        connections: ["Forest", "Farm", "Shop"],
+        discovered: true
+    },
+    "Forest": {
+        name: "Dark Forest",
+        connections: ["Village", "Cave", "River"],
+        discovered: false
+    },
+    "Cave": {
+        name: "Mysterious Cave",
+        connections: ["Forest"],
+        discovered: false,
+        requires: "Torch"
+    },
+    "Farm": {
+        name: "Old Farm",
+        connections: ["Village"],
+        discovered: true
+    },
+    "Shop": {
+        name: "General Store",
+        connections: ["Village"],
+        discovered: true
+    },
+    "River": {
+        name: "Rushing River",
+        connections: ["Forest", "Waterfall"],
+        discovered: false
+    },
+    "Waterfall": {
+        name: "Hidden Waterfall",
+        connections: ["River"],
+        discovered: false
+    }
+}>>
+```
+
+**Widget Code:**
+```html
+<<widget "discover">>
+    <<set _loc to _args[0]>>
+    <<if !$locations[_loc].discovered>>
+        <<set $locations[_loc].discovered to true>>
+        <div style="color: #3498db; font-weight: bold;">New location discovered: $locations[_loc].name!</div>
+    <</if>>
+<</widget>>
+
+<<widget "moveTo">>
+    <<set _dest to _args[0]>>
+    <<set _loc to $locations[_dest]>>
+    /* Check if accessible */
+    <<if _loc.requires && !$inv[_loc.requires]>>
+        <span style="color: #e84118;">You need a _loc.requires to enter here.</span>
+    <<else>>
+        <<set $location to _dest>>
+        <<discover _dest>>
+        /* Discover connected areas */
+        <<for _conn range _loc.connections>>
+            <<discover _conn>>
+        <</for>>
+    <</if>>
+<</widget>>
+
+<<widget "showMap">>
+    <div style="background: #1a1a1a; padding: 1em; border: 1px solid #444;">
+        <div style="margin-bottom: 1em;">
+            <strong>Current Location:</strong> $locations[$location].name
+        </div>
+        <div><strong>Travel to:</strong></div>
+        <<set _current to $locations[$location]>>
+        <<for _conn range _current.connections>>
+            <<capture _conn>>
+            <<set _dest to $locations[_conn]>>
+            <<if _dest.discovered>>
+                <<if _dest.requires && !$inv[_dest.requires]>>
+                    <div style="color: #666;">_dest.name (Requires: _dest.requires)</div>
+                <<else>>
+                    <div><<link _dest.name>><<moveTo _conn>><<goto _conn>><</link>></div>
+                <</if>>
+            <<else>>
+                <div style="color: #444;">???</div>
+            <</if>>
+            <</capture>>
+        <</for>>
+    </div>
+<</widget>>
+```
+
+**Usage:**
+```ejs
+/* Display map/navigation */
+<<showMap>>
+
+/* Check current location */
+<<if $location === "Forest">>
+    The trees tower above you, blocking out the sun.
+<</if>>
+
+/* Manually move (e.g., for story events) */
+<<moveTo "Cave">>
+
+/* Each location can be a passage */
+:: Village
+<<showMap>>
+
+The village square bustles with activity.
+
+:: Forest
+<<showMap>>
+
+Dark shadows dance between the ancient trees.
+```
+
+</p>
+</details>
+
+---
+
+<details>
+<summary><strong>12. Simple Lockpicking Mini-game</strong></summary>
+<p>
+
+A skill-based lockpicking mechanic with difficulty levels.
+
+**StoryInit Code:**
+```ejs
+:: StoryInit
+<<set $lockpickSkill to 25>>
+<<set $lockpicks to 5>>
+```
+
+**Widget Code:**
+```html
+<<widget "attemptLockpick">>
+    <<set _difficulty to _args[0]>>
+    <<set _onSuccess to _args[1]>>
+    <<set _onFail to _args[2]>>
+
+    <<if $lockpicks <= 0>>
+        <span style="color: #e84118;">You have no lockpicks!</span>
+    <<else>>
+        <<set _baseChance to Math.max(5, Math.min(95, $lockpickSkill - _difficulty + 50))>>
+        <<set _roll to random(1, 100)>>
+        <<set $lockpicks-->>
+
+        <div style="background: #222; padding: 1em; border: 1px solid #444; margin: 1em 0;">
+            <div>Difficulty: _difficulty | Your Skill: $lockpickSkill</div>
+            <div>Success Chance: _baseChance%</div>
+            <div>Roll: _roll</div>
+            <hr>
+            <<if _roll <= _baseChance>>
+                <span style="color: #4cd137; font-weight: bold;">SUCCESS!</span>
+                <<if _onSuccess>><<goto _onSuccess>><</if>>
+            <<else>>
+                <span style="color: #e84118; font-weight: bold;">FAILED!</span>
+                <<set _broke to random(1, 100) <= 30>>
+                <<if _broke>>
+                    <div>Your lockpick broke!</div>
+                <</if>>
+                <<if _onFail>><<goto _onFail>><</if>>
+            <</if>>
+            <div style="margin-top: 0.5em;">Lockpicks remaining: $lockpicks</div>
+        </div>
+    <</if>>
+<</widget>>
+
+<<widget "lockpickUI">>
+    <<set _difficulty to _args[0]>>
+    <<set _passage to _args[1]>>
+    <div style="border: 2px solid #f39c12; padding: 1em; background: #2a2520;">
+        <strong>Locked!</strong> (Difficulty: _difficulty)<br>
+        Your lockpicking skill: $lockpickSkill<br>
+        Lockpicks: $lockpicks<br>
+        <<if $lockpicks > 0>>
+            <<link "Attempt to pick the lock">>
+                <<attemptLockpick _difficulty _passage>>
+                <<replace "#lockpick">><<lockpickUI _difficulty _passage>><</replace>>
+            <</link>>
+        <<else>>
+            <span style="color: #666;">No lockpicks remaining.</span>
+        <</if>>
+    </div>
+<</widget>>
+```
+
+**Usage:**
+```ejs
+/* Static lockpick attempt */
+The chest is locked with a rusty padlock.
+<<attemptLockpick 30 "ChestOpened" "ChestFailed">>
+
+/* Interactive lockpicking UI */
+The door is secured with an intricate lock.
+<div id="lockpick"><<lockpickUI 45 "SecretRoom">></div>
+
+[[Give up and leave|Hallway]]
+```
+
+</p>
+</details>
+
+---
+
+<details>
+<summary><strong>13. Multiple Endings Tracker</strong></summary>
+<p>
+
+Track player choices to determine which ending they receive.
+
+**StoryInit Code:**
+```ejs
+:: StoryInit
+<<set $storyFlags to {
+    savedVillage: false,
+    defeatedDragon: false,
+    betrayedAlly: false,
+    foundArtifact: false,
+    romancedCompanion: false,
+    karma: 0
+}>>
+```
+
+**Widget Code:**
+```html
+<<widget "setFlag">>
+    <<set $storyFlags[_args[0]] to true>>
+<</widget>>
+
+<<widget "clearFlag">>
+    <<set $storyFlags[_args[0]] to false>>
+<</widget>>
+
+<<widget "adjustKarma">>
+    <<set $storyFlags.karma += _args[0]>>
+    <<if _args[1]>>
+        <<if _args[0] > 0>>
+            <span style="color: #4cd137;">(+_args[0] Karma)</span>
+        <<else>>
+            <span style="color: #e84118;">(_args[0] Karma)</span>
+        <</if>>
+    <</if>>
+<</widget>>
+
+<<widget "calculateEnding">>
+    <<set _endings to []>>
+
+    /* Check conditions for each ending */
+    <<if $storyFlags.defeatedDragon && $storyFlags.savedVillage && $storyFlags.karma >= 20>>
+        <<run _endings.push("Hero's Triumph")>>
+    <</if>>
+
+    <<if $storyFlags.defeatedDragon && $storyFlags.betrayedAlly>>
+        <<run _endings.push("Pyrrhic Victory")>>
+    <</if>>
+
+    <<if $storyFlags.romancedCompanion && !$storyFlags.betrayedAlly>>
+        <<run _endings.push("Love's Reward")>>
+    <</if>>
+
+    <<if $storyFlags.foundArtifact && $storyFlags.karma < 0>>
+        <<run _endings.push("Dark Power")>>
+    <</if>>
+
+    <<if !$storyFlags.defeatedDragon>>
+        <<run _endings.push("The Dragon's Shadow")>>
+    <</if>>
+
+    <<if _endings.length === 0>>
+        <<run _endings.push("The Wanderer")>>
+    <</if>>
+
+    <<set $achievedEndings to _endings>>
+<</widget>>
+
+<<widget "showEndingScreen">>
+    <<calculateEnding>>
+    <div style="text-align: center; padding: 2em;">
+        <h1>THE END</h1>
+        <<for _ending range $achievedEndings>>
+            <div style="font-size: 1.5em; color: #f1c40f; margin: 1em 0;">_ending</div>
+        <</for>>
+        <hr>
+        <h3>Your Journey</h3>
+        <div style="text-align: left; max-width: 400px; margin: 0 auto;">
+            <<if $storyFlags.savedVillage>>Saved the Village<br><</if>>
+            <<if $storyFlags.defeatedDragon>>Defeated the Dragon<br><</if>>
+            <<if $storyFlags.foundArtifact>>Found the Ancient Artifact<br><</if>>
+            <<if $storyFlags.romancedCompanion>>Found Love<br><</if>>
+            <<if $storyFlags.betrayedAlly>>Betrayed an Ally<br><</if>>
+            Final Karma: $storyFlags.karma
+        </div>
+    </div>
+<</widget>>
+```
+
+**Usage:**
+```ejs
+/* Set story flags during gameplay */
+You save the villagers from the fire!
+<<setFlag "savedVillage">>
+<<adjustKarma 15 true>>
+
+/* Player makes a dark choice */
+You take the gold and leave your friend behind.
+<<setFlag "betrayedAlly">>
+<<adjustKarma -20 true>>
+
+/* Check flags for conditional content */
+<<if $storyFlags.savedVillage>>
+    The villagers remember your kindness and offer you shelter.
+<</if>>
+
+/* Show ending (in final passage) */
+:: Ending
+<<showEndingScreen>>
+
+[[Play Again|Start]]
+```
+
+</p>
+</details>
+
+---
+
+<details>
+<summary><strong>14. Journal & Quest Log</strong></summary>
+<p>
+
+Track active and completed quests with objectives.
+
+**StoryInit Code:**
+```ejs
+:: StoryInit
+<<set $journal to {
+    activeQuests: [],
+    completedQuests: [],
+    notes: []
+}>>
+```
+
+**Widget Code:**
+```html
+<<widget "addQuest">>
+    <<set _quest to {
+        id: _args[0],
+        name: _args[1],
+        description: _args[2],
+        objectives: _args[3] || [],
+        completedObjectives: []
+    }>>
+    /* Check if quest already exists */
+    <<set _exists to $journal.activeQuests.some(function(q) { return q.id === _args[0]; })>>
+    <<if !_exists>>
+        <<run $journal.activeQuests.push(_quest)>>
+        <div style="color: #3498db; font-weight: bold;">New Quest: _args[1]</div>
+    <</if>>
+<</widget>>
+
+<<widget "completeObjective">>
+    <<set _questId to _args[0]>>
+    <<set _objective to _args[1]>>
+    <<for _i, _quest range $journal.activeQuests>>
+        <<if _quest.id === _questId>>
+            <<if !_quest.completedObjectives.includes(_objective)>>
+                <<run _quest.completedObjectives.push(_objective)>>
+                <div style="color: #2ecc71;">Objective Complete: _objective</div>
+            <</if>>
+            <<break>>
+        <</if>>
+    <</for>>
+<</widget>>
+
+<<widget "completeQuest">>
+    <<set _questId to _args[0]>>
+    <<for _i, _quest range $journal.activeQuests>>
+        <<if _quest.id === _questId>>
+            <<run $journal.completedQuests.push(_quest)>>
+            <<run $journal.activeQuests.splice(_i, 1)>>
+            <div style="color: #f1c40f; font-weight: bold;">Quest Complete: _quest.name</div>
+            <<break>>
+        <</if>>
+    <</for>>
+<</widget>>
+
+<<widget "addNote">>
+    <<set _note to {
+        title: _args[0],
+        content: _args[1],
+        date: "Day " + $time.day
+    }>>
+    <<run $journal.notes.push(_note)>>
+    <div style="color: #9b59b6;">Note added: _args[0]</div>
+<</widget>>
+
+<<widget "showJournal">>
+    <div style="background: #1a1a1a; padding: 1em; border: 1px solid #444;">
+        <h3 style="border-bottom: 1px solid #444;">Active Quests</h3>
+        <<if $journal.activeQuests.length === 0>>
+            //No active quests.//
+        <<else>>
+            <<for _quest range $journal.activeQuests>>
+                <div style="margin: 1em 0; padding: 0.5em; background: #222;">
+                    <strong>_quest.name</strong><br>
+                    <span style="font-size: 0.9em; color: #888;">_quest.description</span>
+                    <<if _quest.objectives.length > 0>>
+                        <ul style="margin: 0.5em 0 0 0; padding-left: 1.5em;">
+                        <<for _obj range _quest.objectives>>
+                            <<if _quest.completedObjectives.includes(_obj)>>
+                                <li style="color: #4cd137; text-decoration: line-through;">_obj</li>
+                            <<else>>
+                                <li>_obj</li>
+                            <</if>>
+                        <</for>>
+                        </ul>
+                    <</if>>
+                </div>
+            <</for>>
+        <</if>>
+
+        <h3 style="border-bottom: 1px solid #444; margin-top: 1em;">Completed Quests</h3>
+        <<if $journal.completedQuests.length === 0>>
+            //No completed quests.//
+        <<else>>
+            <<for _quest range $journal.completedQuests>>
+                <div style="color: #666;">_quest.name</div>
+            <</for>>
+        <</if>>
+
+        <<if $journal.notes.length > 0>>
+            <h3 style="border-bottom: 1px solid #444; margin-top: 1em;">Notes</h3>
+            <<for _note range $journal.notes>>
+                <div style="margin: 0.5em 0; padding: 0.5em; background: #222;">
+                    <strong>_note.title</strong> <span style="font-size: 0.8em; color: #666;">(_note.date)</span><br>
+                    <span style="font-size: 0.9em;">_note.content</span>
+                </div>
+            <</for>>
+        <</if>>
+    </div>
+<</widget>>
+```
+
+**Usage:**
+```ejs
+/* Add a new quest */
+The elder asks you to investigate the strange noises from the cave.
+<<addQuest "cave_mystery" "Mystery of the Cave" "Investigate the strange noises coming from the old cave." ["Speak to the elder", "Enter the cave", "Find the source of the noise", "Report back"]>>
+
+/* Complete objectives as player progresses */
+<<completeObjective "cave_mystery" "Speak to the elder">>
+
+/* Complete the entire quest */
+<<completeQuest "cave_mystery">>
+
+/* Add a note */
+<<addNote "Strange Symbol" "Found a mysterious symbol carved into the cave wall. It looks ancient.">>
+
+/* Display the journal (e.g., from sidebar or dedicated passage) */
+<<showJournal>>
+```
+
+</p>
+</details>
+
+---
+
+<details>
+<summary><strong>15. Equipment & Gear System</strong></summary>
+<p>
+
+Equip items to slots that modify player stats.
+
+**StoryInit Code:**
+```ejs
+:: StoryInit
+<<set $equipment to {
+    weapon: null,
+    armor: null,
+    accessory: null
+}>>
+<<set $baseStats to {
+    atk: 10,
+    def: 5,
+    hp: 50
+}>>
+<<set $items to {
+    "Iron Sword": { slot: "weapon", atk: 5, def: 0, hp: 0 },
+    "Steel Sword": { slot: "weapon", atk: 10, def: 0, hp: 0 },
+    "Leather Armor": { slot: "armor", atk: 0, def: 3, hp: 10 },
+    "Plate Armor": { slot: "armor", atk: 0, def: 8, hp: 20 },
+    "Lucky Ring": { slot: "accessory", atk: 2, def: 2, hp: 5 },
+    "Power Amulet": { slot: "accessory", atk: 5, def: 0, hp: 0 }
+}>>
+```
+
+**Widget Code:**
+```html
+<<widget "equip">>
+    <<set _itemName to _args[0]>>
+    <<set _item to $items[_itemName]>>
+    <<if _item>>
+        /* Check if player has item */
+        <<if $inv[_itemName] > 0>>
+            /* Unequip current item in slot */
+            <<if $equipment[_item.slot]>>
+                <<give $equipment[_item.slot] 1>>
+            <</if>>
+            /* Equip new item */
+            <<take _itemName 1>>
+            <<set $equipment[_item.slot] to _itemName>>
+            <span style="color: #4cd137;">Equipped _itemName!</span>
+        <<else>>
+            <span style="color: #e84118;">You don't have that item!</span>
+        <</if>>
+    <<else>>
+        <span style="color: #e84118;">Unknown item!</span>
+    <</if>>
+<</widget>>
+
+<<widget "unequip">>
+    <<set _slot to _args[0]>>
+    <<if $equipment[_slot]>>
+        <<give $equipment[_slot] 1>>
+        <<set $equipment[_slot] to null>>
+        <span style="color: #f39c12;">Unequipped!</span>
+    <</if>>
+<</widget>>
+
+<<widget "getStats">>
+    <<set _stats to clone($baseStats)>>
+    <<for _slot, _itemName range $equipment>>
+        <<if _itemName>>
+            <<set _item to $items[_itemName]>>
+            <<set _stats.atk += _item.atk>>
+            <<set _stats.def += _item.def>>
+            <<set _stats.hp += _item.hp>>
+        <</if>>
+    <</for>>
+    <<set $currentStats to _stats>>
+<</widget>>
+
+<<widget "showEquipment">>
+    <<getStats>>
+    <div style="background: #222; padding: 1em; border: 1px solid #444;">
+        <h4 style="margin-top: 0;">Equipment</h4>
+        <div style="margin: 0.5em 0;">
+            <strong>Weapon:</strong>
+            <<if $equipment.weapon>>
+                $equipment.weapon
+                <<link "[Unequip]">><<unequip "weapon">><<replace "#equip">><<showEquipment>><</replace>><</link>>
+            <<else>>
+                //Empty//
+            <</if>>
+        </div>
+        <div style="margin: 0.5em 0;">
+            <strong>Armor:</strong>
+            <<if $equipment.armor>>
+                $equipment.armor
+                <<link "[Unequip]">><<unequip "armor">><<replace "#equip">><<showEquipment>><</replace>><</link>>
+            <<else>>
+                //Empty//
+            <</if>>
+        </div>
+        <div style="margin: 0.5em 0;">
+            <strong>Accessory:</strong>
+            <<if $equipment.accessory>>
+                $equipment.accessory
+                <<link "[Unequip]">><<unequip "accessory">><<replace "#equip">><<showEquipment>><</replace>><</link>>
+            <<else>>
+                //Empty//
+            <</if>>
+        </div>
+        <hr>
+        <div>
+            <strong>Stats:</strong><br>
+            ATK: $currentStats.atk | DEF: $currentStats.def | HP: $currentStats.hp
+        </div>
+    </div>
+<</widget>>
+
+<<widget "equipmentList">>
+    <<set _equippables to Object.keys($inv).filter(function(i) { return $items[i]; })>>
+    <<if _equippables.length === 0>>
+        //No equippable items.//
+    <<else>>
+        <<for _itemName range _equippables>>
+            <<capture _itemName>>
+            <<set _item to $items[_itemName]>>
+            <div style="margin: 0.5em 0;">
+                _itemName (x<<print $inv[_itemName]>>) - _item.slot
+                <<link "[Equip]">><<equip _itemName>><<replace "#equip">><<showEquipment>><</replace>><<replace "#list">><<equipmentList>><</replace>><</link>>
+            </div>
+            <</capture>>
+        <</for>>
+    <</if>>
+<</widget>>
+```
+
+**Usage:**
+```ejs
+:: Equipment Screen
+<h2>Equipment</h2>
+<div id="equip"><<showEquipment>></div>
+
+<h3>Available Items</h3>
+<div id="list"><<equipmentList>></div>
+
+[[Back|Menu]]
+
+/* Using stats in combat */
+<<getStats>>
+<<set _damage to $currentStats.atk - $enemy.def>>
+```
+
+</p>
+</details>
+
+---
+
+<details>
+<summary><strong>16. Dialogue Tree System</strong></summary>
+<p>
+
+A reusable system for branching dialogue with NPCs.
+
+**StoryInit Code:**
+```ejs
+:: StoryInit
+<<set $dialogues to {}>>
+<<set $currentDialogue to null>>
+```
+
+**Widget Code:**
+```html
+<<widget "defineDialogue">>
+    /* Define a dialogue tree in StoryInit or when needed */
+    /* Usage: <<defineDialogue "npcName" dialogueObject>> */
+    <<set $dialogues[_args[0]] to _args[1]>>
+<</widget>>
+
+<<widget "startDialogue">>
+    <<set _npc to _args[0]>>
+    <<set _nodeId to _args[1] || "start">>
+    <<set $currentDialogue to { npc: _npc, node: _nodeId }>>
+    <<showDialogue>>
+<</widget>>
+
+<<widget "showDialogue">>
+    <<set _tree to $dialogues[$currentDialogue.npc]>>
+    <<set _node to _tree[$currentDialogue.node]>>
+
+    <div style="background: #222; padding: 1em; border: 1px solid #555; margin: 1em 0;">
+        <<if _node.speaker>>
+            <strong style="color: #3498db;">_node.speaker:</strong>
+        <</if>>
+        <div style="margin: 0.5em 0 1em 0;">_node.text</div>
+
+        <<if _node.choices && _node.choices.length > 0>>
+            <<for _choice range _node.choices>>
+                <<capture _choice>>
+                /* Check conditions if any */
+                <<set _show to true>>
+                <<if _choice.condition>>
+                    <<set _show to eval(_choice.condition)>>
+                <</if>>
+                <<if _show>>
+                    <div style="margin: 0.3em 0; padding-left: 1em; border-left: 2px solid #555;">
+                        <<link _choice.text>>
+                            <<if _choice.effect>>
+                                <<run eval(_choice.effect)>>
+                            <</if>>
+                            <<if _choice.next>>
+                                <<set $currentDialogue.node to _choice.next>>
+                                <<replace "#dialogue">><<showDialogue>><</replace>>
+                            <<elseif _choice.goto>>
+                                <<goto _choice.goto>>
+                            <<else>>
+                                <<set $currentDialogue to null>>
+                                <<replace "#dialogue">>//End of conversation.//<</replace>>
+                            <</if>>
+                        <</link>>
+                    </div>
+                <</if>>
+                <</capture>>
+            <</for>>
+        <<else>>
+            /* No choices = end of dialogue or continue link */
+            <<if _node.next>>
+                <<link "[Continue]">>
+                    <<set $currentDialogue.node to _node.next>>
+                    <<replace "#dialogue">><<showDialogue>><</replace>>
+                <</link>>
+            <<elseif _node.goto>>
+                [[Continue|_node.goto]]
+            <<else>>
+                <<set $currentDialogue to null>>
+                //End of conversation.//
+            <</if>>
+        <</if>>
+    </div>
+<</widget>>
+```
+
+**Usage:**
+```ejs
+/* Define dialogue in StoryInit or a setup passage */
+:: StoryInit
+<<defineDialogue "Merchant" {
+    "start": {
+        speaker: "Merchant",
+        text: "Welcome to my shop! What can I help you with today?",
+        choices: [
+            { text: "I'd like to buy something.", next: "buy" },
+            { text: "Tell me about yourself.", next: "about" },
+            { text: "Goodbye.", next: "bye" }
+        ]
+    },
+    "buy": {
+        speaker: "Merchant",
+        text: "Take a look at my wares!",
+        goto: "Shop"
+    },
+    "about": {
+        speaker: "Merchant",
+        text: "I've been running this shop for 20 years. My father ran it before me.",
+        choices: [
+            { text: "That's interesting.", next: "start" },
+            { text: "I should go.", next: "bye" }
+        ]
+    },
+    "bye": {
+        speaker: "Merchant",
+        text: "Safe travels, friend!",
+        goto: "Town"
+    }
+}>>
+
+/* Start dialogue in a passage */
+:: MeetMerchant
+<div id="dialogue">
+<<startDialogue "Merchant">>
+</div>
+```
+
+</p>
+</details>
+
+---
+
+<details>
+<summary><strong>17. Timed Decisions</strong></summary>
+<p>
+
+Force player decisions within a time limit.
+
+**Widget Code:**
+```html
+<<widget "timedChoice">>
+    <<set _duration to _args[0]>>
+    <<set _defaultPassage to _args[1]>>
+    <<set _defaultText to _args[2] || "Time's up!">>
+
+    <div style="color: #e74c3c; font-weight: bold; margin-bottom: 1em;">
+        Time remaining: <span id="timer">_duration</span> seconds
+    </div>
+
+    <<run
+        var timeLeft = _args[0];
+        var countdown = setInterval(function() {
+            timeLeft--;
+            if (document.getElementById('timer')) {
+                document.getElementById('timer').textContent = timeLeft;
+            }
+            if (timeLeft <= 0) {
+                clearInterval(countdown);
+                Engine.play(_args[1]);
+            }
+        }, 1000);
+
+        /* Store interval ID to clear if player makes choice */
+        setup.timerInterval = countdown;
+    >>
+<</widget>>
+
+<<widget "timedLink">>
+    <<set _text to _args[0]>>
+    <<set _passage to _args[1]>>
+    <<link _text>>
+        <<run clearInterval(setup.timerInterval)>>
+        <<goto _passage>>
+    <</link>>
+<</widget>>
+
+<<widget "clearTimer">>
+    <<run if(setup.timerInterval) clearInterval(setup.timerInterval)>>
+<</widget>>
+```
+
+**Usage:**
+```ejs
+:: TrainApproaching
+A train is approaching! You have seconds to decide!
+
+<<timedChoice 10 "HitByTrain" "You hesitated too long...">>
+
+<<timedLink "Jump left!" "SafeLeft">>
+<<timedLink "Jump right!" "SafeRight">>
+<<timedLink "Stand still" "HitByTrain">>
+
+:: SafeLeft
+<<clearTimer>>
+You leap to the left just in time!
+
+:: HitByTrain
+Game over...
+```
+
+</p>
+</details>
+
+---
+
+<details>
+<summary><strong>18. New Game Plus</strong></summary>
+<p>
+
+Allow players to start over while keeping certain progress.
+
+**Widget Code:**
+```html
+<<widget "saveNGPlusData">>
+    /* Save data that persists across playthroughs */
+    <<run memorize('ngplus', {
+        completed: true,
+        unlockedEndings: clone($achievedEndings || []),
+        totalPlaytime: ($playTime || 0),
+        achievements: clone($achievements || [])
+    })>>
+<</widget>>
+
+<<widget "loadNGPlusData">>
+    <<set $ngplus to recall('ngplus', null)>>
+    <<if $ngplus && $ngplus.completed>>
+        <<set $isNewGamePlus to true>>
+        /* Grant NG+ bonuses */
+        <<set $gold += 500>>
+        <<set $player.xp to 100>>
+        <div style="color: #9b59b6; font-weight: bold;">
+            New Game+ Active!<br>
+            Bonus: +500 Gold, +100 Starting XP
+        </div>
+    <<else>>
+        <<set $isNewGamePlus to false>>
+    <</if>>
+<</widget>>
+
+<<widget "ngplusMenu">>
+    <<set _ngdata to recall('ngplus', null)>>
+    <<if _ngdata && _ngdata.completed>>
+        <div style="background: #2a1a2a; border: 1px solid #9b59b6; padding: 1em; margin: 1em 0;">
+            <h3 style="color: #9b59b6; margin-top: 0;">New Game+ Available!</h3>
+            <div>Previous endings unlocked: <<print _ngdata.unlockedEndings.length>></div>
+            <div>Achievements: <<print _ngdata.achievements.length>></div>
+            <br>
+            <<link "Start New Game+">>
+                <<set $startAsNGPlus to true>>
+                <<goto "Start">>
+            <</link>>
+        </div>
+    <</if>>
+
+    <<link "New Game">>
+        <<set $startAsNGPlus to false>>
+        <<goto "Start">>
+    <</link>>
+<</widget>>
+```
+
+**Usage:**
+```ejs
+/* At the end of the game */
+:: Ending
+<<showEndingScreen>>
+<<saveNGPlusData>>
+
+[[Return to Title|Title]]
+
+/* At game start */
+:: Title
+<h1>My Game</h1>
+<<ngplusMenu>>
+
+/* In StoryInit, check for NG+ */
+:: StoryInit
+<<if $startAsNGPlus>>
+    <<loadNGPlusData>>
+<</if>>
+```
+
+</p>
+</details>
+
+---
+
+<details>
+<summary><strong>19. Achievement System</strong></summary>
+<p>
+
+Track and display achievements that persist across sessions.
+
+**StoryInit Code:**
+```ejs
+:: StoryInit
+<<set $achievementDefs to {
+    "first_blood": { name: "First Blood", desc: "Win your first battle", icon: "sword" },
+    "rich": { name: "Wealthy", desc: "Accumulate 1000 gold", icon: "coin" },
+    "explorer": { name: "Explorer", desc: "Visit 10 different locations", icon: "map" },
+    "lover": { name: "True Love", desc: "Max out a relationship", icon: "heart" },
+    "completionist": { name: "Completionist", desc: "Complete all quests", icon: "star" }
+}>>
+<<set $achievements to recall('achievements', [])>>
+```
+
+**Widget Code:**
+```html
+<<widget "unlockAchievement">>
+    <<set _id to _args[0]>>
+    <<if !$achievements.includes(_id)>>
+        <<run $achievements.push(_id)>>
+        <<run memorize('achievements', $achievements)>>
+        <<set _ach to $achievementDefs[_id]>>
+        <div style="position: fixed; top: 20px; right: 20px; background: linear-gradient(135deg, #2c3e50, #34495e); border: 2px solid #f1c40f; padding: 1em; border-radius: 8px; z-index: 99999; animation: slideIn 0.5s ease-out;">
+            <div style="color: #f1c40f; font-weight: bold;">Achievement Unlocked!</div>
+            <div style="font-size: 1.2em; margin: 0.5em 0;">_ach.name</div>
+            <div style="font-size: 0.9em; color: #bdc3c7;">_ach.desc</div>
+        </div>
+        <<timed 3s>><<replace "#achievement-popup">><</replace>><</timed>>
+    <</if>>
+<</widget>>
+
+<<widget "checkAchievements">>
+    /* Auto-check common achievements */
+    <<if $gold >= 1000 && !$achievements.includes("rich")>>
+        <<unlockAchievement "rich">>
+    <</if>>
+    /* Add more automatic checks as needed */
+<</widget>>
+
+<<widget "showAchievements">>
+    <div style="background: #1a1a1a; padding: 1em; border: 1px solid #444;">
+        <h3>Achievements (<<print $achievements.length>>/<<print Object.keys($achievementDefs).length>>)</h3>
+        <<for _id, _ach range $achievementDefs>>
+            <<set _unlocked to $achievements.includes(_id)>>
+            <div style="display: flex; align-items: center; padding: 0.5em; margin: 0.5em 0; background: #222; border-radius: 4px; opacity: <<if _unlocked>>1<<else>>0.5<</if>>;">
+                <div style="width: 40px; height: 40px; background: <<if _unlocked>>#f1c40f<<else>>#333<</if>>; border-radius: 50%; margin-right: 1em; display: flex; align-items: center; justify-content: center;">
+                    <<if _unlocked>>&#x2713;<<else>>?<</if>>
+                </div>
+                <div>
+                    <div style="font-weight: bold;">_ach.name</div>
+                    <div style="font-size: 0.9em; color: #888;">_ach.desc</div>
+                </div>
+            </div>
+        <</for>>
+    </div>
+<</widget>>
+```
+
+*Add this CSS for the slide-in animation:*
+```css
+@keyframes slideIn {
+    from { transform: translateX(100%); opacity: 0; }
+    to { transform: translateX(0); opacity: 1; }
+}
+```
+
+**Usage:**
+```ejs
+/* Unlock achievement manually */
+You defeated the goblin!
+<<unlockAchievement "first_blood">>
+
+/* Check achievements periodically (e.g., in PassageDone) */
+<<checkAchievements>>
+
+/* Show achievements screen */
+:: Achievements
+<<showAchievements>>
+[[Back|Menu]]
+```
+
+</p>
+</details>
+
+---
+
+<details>
+<summary><strong>20. Party/Companion System</strong></summary>
+<p>
+
+Manage a party of characters that can join and leave.
+
+**StoryInit Code:**
+```ejs
+:: StoryInit
+<<set $partyMax to 4>>
+<<set $party to []>>
+<<set $companions to {
+    "Aria": {
+        name: "Aria",
+        class: "Healer",
+        hp: 40, maxHp: 40,
+        atk: 5, def: 3,
+        skill: "Heal",
+        recruited: false
+    },
+    "Brock": {
+        name: "Brock",
+        class: "Warrior",
+        hp: 60, maxHp: 60,
+        atk: 12, def: 8,
+        skill: "Shield Bash",
+        recruited: false
+    },
+    "Celeste": {
+        name: "Celeste",
+        class: "Mage",
+        hp: 30, maxHp: 30,
+        atk: 15, def: 2,
+        skill: "Fireball",
+        recruited: false
+    }
+}>>
+```
+
+**Widget Code:**
+```html
+<<widget "recruitCompanion">>
+    <<set _name to _args[0]>>
+    <<if $companions[_name] && !$companions[_name].recruited>>
+        <<if $party.length < $partyMax>>
+            <<set $companions[_name].recruited to true>>
+            <<run $party.push(_name)>>
+            <div style="color: #3498db; font-weight: bold;">
+                _name has joined your party!
+            </div>
+        <<else>>
+            <span style="color: #e74c3c;">Your party is full!</span>
+        <</if>>
+    <</if>>
+<</widget>>
+
+<<widget "dismissCompanion">>
+    <<set _name to _args[0]>>
+    <<set _idx to $party.indexOf(_name)>>
+    <<if _idx > -1>>
+        <<run $party.splice(_idx, 1)>>
+        <<set $companions[_name].recruited to false>>
+        <div style="color: #e67e22;">_name has left the party.</div>
+    <</if>>
+<</widget>>
+
+<<widget "showParty">>
+    <div style="background: #1a1a1a; padding: 1em; border: 1px solid #444;">
+        <h3>Party (<<print $party.length>>/$partyMax)</h3>
+        <<if $party.length === 0>>
+            //You are traveling alone.//
+        <<else>>
+            <<for _name range $party>>
+                <<set _c to $companions[_name]>>
+                <div style="display: flex; justify-content: space-between; padding: 0.5em; margin: 0.5em 0; background: #222; border-radius: 4px;">
+                    <div>
+                        <strong>_c.name</strong> (_c.class)<br>
+                        <span style="font-size: 0.9em;">HP: _c.hp/_c.maxHp | ATK: _c.atk | DEF: _c.def</span>
+                    </div>
+                    <div>
+                        <<capture _name>>
+                        <<link "[Dismiss]">>
+                            <<dismissCompanion _name>>
+                            <<replace "#party">><<showParty>><</replace>>
+                        <</link>>
+                        <</capture>>
+                    </div>
+                </div>
+            <</for>>
+        <</if>>
+    </div>
+<</widget>>
+
+<<widget "partyHeal">>
+    <<for _name range $party>>
+        <<set $companions[_name].hp to $companions[_name].maxHp>>
+    <</for>>
+    The party has been fully healed!
+<</widget>>
+
+<<widget "isInParty">>
+    <<set _result to $party.includes(_args[0])>>
+<</widget>>
+```
+
+**Usage:**
+```ejs
+/* Recruit a companion */
+Aria looks at you hopefully. "May I join you?"
+<<link "\"Welcome aboard!\"">>
+    <<recruitCompanion "Aria">>
+<</link>>
+<<link "\"I prefer to travel alone.\"">>
+    Aria nods sadly and walks away.
+<</link>>
+
+/* Show party status */
+<div id="party"><<showParty>></div>
+
+/* Check if companion is in party */
+<<isInParty "Aria">>
+<<if _result>>
+    Aria speaks up: "I sense danger ahead..."
+<</if>>
+
+/* Rest to heal party */
+You make camp for the night.
+<<partyHeal>>
+```
+
+</p>
+</details>
+
+---
+
+This document covers the most common game mechanics. Each example is designed to be modular—you can use them independently or combine them to create more complex systems. Remember to initialize variables in `StoryInit` and place widgets in a `widget`-tagged passage.
+
+For more advanced implementations or custom mechanics, refer to the [SugarCube Documentation](https://www.motoslave.net/sugarcube/2/docs/).
