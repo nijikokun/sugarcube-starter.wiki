@@ -1,3 +1,5 @@
+# Useful Examples & Game Mechanics
+
 This document provides "Plug-and-Play" examples for implementing common game mechanics in SugarCube. Each example includes initialization code (for `StoryInit`), the core logic, and usage examples.
 
 ## How to use these
@@ -2132,6 +2134,446 @@ Aria looks at you hopefully. "May I join you?"
 /* Rest to heal party */
 You make camp for the night.
 <<partyHeal>>
+```
+
+</p>
+</details>
+
+---
+
+<details>
+<summary><strong>21. Character Creation System</strong></summary>
+<p>
+
+A multi-step character creation wizard with name input, trait selection, and starting bonuses.
+
+**StoryInit Code:**
+```ejs
+:: StoryInit
+<<set $creationComplete to false>>
+<<set $traits to {
+    "Athletic": { stat: "strength", value: 3, desc: "You've always been physically active." },
+    "Studious": { stat: "intelligence", value: 3, desc: "Books have always been your friends." },
+    "Charismatic": { stat: "charisma", value: 3, desc: "People are naturally drawn to you." },
+    "Lucky": { stat: "luck", value: 3, desc: "Fortune seems to favor you." },
+    "Wealthy": { stat: "gold", value: 500, desc: "Your family left you an inheritance." }
+}>>
+<<set $player to {
+    name: "",
+    trait: "",
+    strength: 5,
+    intelligence: 5,
+    charisma: 5,
+    luck: 5
+}>>
+<<set $gold to 100>>
+```
+
+**Widget Code:**
+```html
+<<widget "createCharacter">>
+    <div class="character-creation" style="background: #1a1a1a; padding: 1.5em; border: 1px solid #444; max-width: 500px;">
+        <h2 style="margin-top: 0;">Character Creation</h2>
+        
+        /* Step 1: Name */
+        <div style="margin-bottom: 1.5em;">
+            <label><strong>Your Name:</strong></label><br>
+            <<textbox "$player.name" "" autofocus>>
+        </div>
+        
+        /* Step 2: Trait Selection */
+        <div style="margin-bottom: 1.5em;">
+            <label><strong>Choose Your Background:</strong></label>
+            <<for _trait, _data range $traits>>
+                <<capture _trait, _data>>
+                <div style="margin: 0.5em 0; padding: 0.5em; background: #222; border: 1px solid #333; cursor: pointer;"
+                     @class="$player.trait === _trait ? 'selected-trait' : ''">
+                    <<link _trait>>
+                        <<set $player.trait to _trait>>
+                        <<if _data.stat === "gold">>
+                            <<set $gold += _data.value>>
+                        <<else>>
+                            <<set $player[_data.stat] += _data.value>>
+                        <</if>>
+                        <<replace "#trait-desc">>_data.desc (+_data.value _data.stat)<</replace>>
+                        <<replace "#creation-form">><<createCharacter>><</replace>>
+                    <</link>>
+                </div>
+                <</capture>>
+            <</for>>
+            <div id="trait-desc" style="color: #888; font-style: italic; margin-top: 0.5em;">
+                <<if $player.trait>>$traits[$player.trait].desc<</if>>
+            </div>
+        </div>
+        
+        /* Confirm Button */
+        <<if $player.name.trim() !== "" && $player.trait !== "">>
+            <<link "Begin Your Journey" "Start">>
+                <<set $creationComplete to true>>
+            <</link>>
+        <<else>>
+            <span style="color: #666;">Complete all steps to continue...</span>
+        <</if>>
+    </div>
+<</widget>>
+
+<<widget "showCreationSummary">>
+    <div style="background: #222; padding: 1em; border: 1px solid #444;">
+        <strong>$player.name</strong> - $player.trait<br>
+        STR: $player.strength | INT: $player.intelligence | CHA: $player.charisma | LCK: $player.luck<br>
+        Starting Gold: $gold
+    </div>
+<</widget>>
+```
+
+**Usage:**
+```ejs
+:: CharacterCreation
+<div id="creation-form">
+<<createCharacter>>
+</div>
+
+:: Start
+<<if !$creationComplete>><<goto "CharacterCreation">><</if>>
+
+Welcome, $player.name!
+<<showCreationSummary>>
+
+Your adventure begins...
+```
+
+</p>
+</details>
+
+---
+
+<details>
+<summary><strong>22. NPC Schedule System</strong></summary>
+<p>
+
+NPCs with time-based availability at different locations throughout the day.
+
+**StoryInit Code:**
+```ejs
+:: StoryInit
+<<set $npcSchedules to {
+    "Elena": {
+        schedule: [
+            { start: 6, end: 9, location: "Home", activity: "morning routine" },
+            { start: 9, end: 17, location: "Shop", activity: "working" },
+            { start: 17, end: 21, location: "Tavern", activity: "relaxing" },
+            { start: 21, end: 6, location: "Home", activity: "sleeping" }
+        ]
+    },
+    "Marcus": {
+        schedule: [
+            { start: 5, end: 12, location: "Training Grounds", activity: "training" },
+            { start: 12, end: 14, location: "Tavern", activity: "eating" },
+            { start: 14, end: 20, location: "Barracks", activity: "on duty" },
+            { start: 20, end: 5, location: "Barracks", activity: "sleeping" }
+        ]
+    }
+}>>
+```
+
+**Widget Code:**
+```html
+<<widget "getNpcLocation">>
+    <<set _npc to _args[0]>>
+    <<set _schedule to $npcSchedules[_npc]>>
+    <<set _location to "Unknown">>
+    <<set _activity to "">>
+    <<if _schedule>>
+        <<for _slot range _schedule.schedule>>
+            <<if _slot.start < _slot.end>>
+                <<if $time.hour >= _slot.start && $time.hour < _slot.end>>
+                    <<set _location to _slot.location>>
+                    <<set _activity to _slot.activity>>
+                <</if>>
+            <<else>>
+                /* Handle overnight schedules */
+                <<if $time.hour >= _slot.start || $time.hour < _slot.end>>
+                    <<set _location to _slot.location>>
+                    <<set _activity to _slot.activity>>
+                <</if>>
+            <</if>>
+        <</for>>
+    <</if>>
+<</widget>>
+
+<<widget "isNpcAt">>
+    <<set _npc to _args[0]>>
+    <<set _checkLoc to _args[1]>>
+    <<getNpcLocation _npc>>
+    <<set _result to (_location === _checkLoc)>>
+<</widget>>
+
+<<widget "getNpcsAtLocation">>
+    <<set _checkLoc to _args[0]>>
+    <<set _npcsHere to []>>
+    <<for _npcName, _data range $npcSchedules>>
+        <<getNpcLocation _npcName>>
+        <<if _location === _checkLoc>>
+            <<run _npcsHere.push({ name: _npcName, activity: _activity })>>
+        <</if>>
+    <</for>>
+<</widget>>
+
+<<widget "showNpcStatus">>
+    <<set _npc to _args[0]>>
+    <<getNpcLocation _npc>>
+    <div>
+        <strong>_npc</strong>: Currently at _location (_activity)
+    </div>
+<</widget>>
+```
+
+**Usage:**
+```ejs
+/* Check where an NPC is */
+<<showNpcStatus "Elena">>
+
+/* Check if NPC is at current location */
+<<isNpcAt "Elena" "Shop">>
+<<if _result>>
+    Elena waves at you from behind the counter.
+<<else>>
+    The shop is empty. Elena must be somewhere else.
+<</if>>
+
+/* List all NPCs at a location */
+<<getNpcsAtLocation "Tavern">>
+<<if _npcsHere.length > 0>>
+    You see:
+    <<for _person range _npcsHere>>
+        <div>• _person.name (_person.activity)</div>
+    <</for>>
+<<else>>
+    The tavern is empty.
+<</if>>
+```
+
+</p>
+</details>
+
+---
+
+<details>
+<summary><strong>23. Tiered Progression System</strong></summary>
+<p>
+
+Stats that unlock content at tier thresholds (e.g., reputation tiers, corruption levels).
+
+**StoryInit Code:**
+```ejs
+:: StoryInit
+<<set $reputation to {
+    value: 0,
+    tier: 0,
+    tierThresholds: [0, 20, 40, 60, 80, 100],
+    tierNames: ["Unknown", "Recognized", "Respected", "Renowned", "Legendary", "Mythical"]
+}>>
+<<set $corruption to {
+    value: 0,
+    tier: 0,
+    tierThresholds: [0, 20, 40, 60, 80, 100],
+    tierNames: ["Pure", "Curious", "Tempted", "Corrupted", "Fallen", "Lost"]
+}>>
+```
+
+**Widget Code:**
+```html
+<<widget "updateTier">>
+    <<set _stat to _args[0]>>
+    <<set _data to $[_stat]>>
+    <<set _oldTier to _data.tier>>
+    <<set _newTier to 0>>
+    <<for _i, _threshold range _data.tierThresholds>>
+        <<if _data.value >= _threshold>>
+            <<set _newTier to _i>>
+        <</if>>
+    <</for>>
+    <<set _data.tier to _newTier>>
+    <<if _newTier > _oldTier>>
+        <<set _tierUp to true>>
+        <<set _tierName to _data.tierNames[_newTier]>>
+    <<else>>
+        <<set _tierUp to false>>
+    <</if>>
+<</widget>>
+
+<<widget "addProgression">>
+    <<set _stat to _args[0]>>
+    <<set _amount to _args[1]>>
+    <<set _showFeedback to _args[2] || false>>
+    <<set $[_stat].value to Math.max(0, Math.min(100, $[_stat].value + _amount))>>
+    <<updateTier _stat>>
+    <<if _showFeedback>>
+        <<if _amount > 0>>
+            <span style="color: #9b59b6;">+_amount _stat</span>
+        <<else>>
+            <span style="color: #666;">_amount _stat</span>
+        <</if>>
+        <<if _tierUp>>
+            <div style="color: #f1c40f; font-weight: bold; margin: 0.5em 0;">
+                _stat Tier Up! Now: _tierName
+            </div>
+        <</if>>
+    <</if>>
+<</widget>>
+
+<<widget "getTier">>
+    <<set _stat to _args[0]>>
+    <<set _tier to $[_stat].tier>>
+    <<set _tierName to $[_stat].tierNames[_tier]>>
+<</widget>>
+
+<<widget "showProgressBar">>
+    <<set _stat to _args[0]>>
+    <<set _data to $[_stat]>>
+    <<set _pct to _data.value>>
+    <div style="margin: 0.5em 0;">
+        <strong>_stat</strong>: _data.tierNames[_data.tier] (Tier _data.tier)
+        <div style="width: 150px; height: 10px; background: #333; border: 1px solid #555; display: inline-block; vertical-align: middle;">
+            <div @style="'width:' + _pct + '%; height:100%; background: linear-gradient(to right, #3498db, #9b59b6);'"></div>
+        </div>
+        <span style="font-size: 0.8em;"><<print _data.value>>/100</span>
+    </div>
+<</widget>>
+
+<<widget "requiresTier">>
+    <<set _stat to _args[0]>>
+    <<set _minTier to _args[1]>>
+    <<set _result to ($[_stat].tier >= _minTier)>>
+<</widget>>
+```
+
+**Usage:**
+```ejs
+/* Add progression */
+You helped the villagers rebuild.
+<<addProgression "reputation" 15 true>>
+
+/* Check tier for content unlocking */
+<<requiresTier "reputation" 2>>
+<<if _result>>
+    The guard recognizes you and lets you into the VIP area.
+<<else>>
+    "Sorry, this area is for respected citizens only."
+<</if>>
+
+/* Display progress */
+<<showProgressBar "reputation">>
+<<showProgressBar "corruption">>
+```
+
+</p>
+</details>
+
+---
+
+<details>
+<summary><strong>24. Scene Unlock Rules</strong></summary>
+<p>
+
+A declarative system that auto-unlocks scenes when stat conditions are met.
+
+**StoryInit Code:**
+```ejs
+:: StoryInit
+<<set $unlockedScenes to []>>
+<<set $sceneUnlockRules to [
+    { id: "secret_garden", requires: { reputation: 20 }, name: "The Secret Garden" },
+    { id: "dark_ritual", requires: { corruption: 40 }, name: "Dark Ritual" },
+    { id: "royal_audience", requires: { reputation: 60, gold: 500 }, name: "Royal Audience" },
+    { id: "forbidden_library", requires: { intelligence: 15, reputation: 30 }, name: "The Forbidden Library" }
+]>>
+```
+
+**Widget Code:**
+```html
+<<widget "checkSceneUnlocks">>
+    <<for _rule range $sceneUnlockRules>>
+        <<if !$unlockedScenes.includes(_rule.id)>>
+            <<set _canUnlock to true>>
+            <<for _stat, _required range _rule.requires>>
+                <<if _stat === "gold">>
+                    <<if $gold < _required>>
+                        <<set _canUnlock to false>>
+                    <</if>>
+                <<elseif $player && $player[_stat] !== undefined>>
+                    <<if $player[_stat] < _required>>
+                        <<set _canUnlock to false>>
+                    <</if>>
+                <<elseif $[_stat] && $[_stat].value !== undefined>>
+                    <<if $[_stat].value < _required>>
+                        <<set _canUnlock to false>>
+                    <</if>>
+                <</if>>
+            <</for>>
+            <<if _canUnlock>>
+                <<run $unlockedScenes.push(_rule.id)>>
+                <<set _newUnlock to _rule>>
+            <</if>>
+        <</if>>
+    <</for>>
+<</widget>>
+
+<<widget "showUnlockNotification">>
+    <<checkSceneUnlocks>>
+    <<if _newUnlock>>
+        <div style="position: fixed; top: 20px; right: 20px; background: linear-gradient(135deg, #2c3e50, #34495e); border: 2px solid #9b59b6; padding: 1em; border-radius: 8px; z-index: 9999;">
+            <div style="color: #9b59b6; font-weight: bold;">New Scene Unlocked!</div>
+            <div style="font-size: 1.1em; margin-top: 0.5em;">_newUnlock.name</div>
+        </div>
+        <<timed 3s>><<replace "#unlock-notify">><</replace>><</timed>>
+    <</if>>
+<</widget>>
+
+<<widget "isSceneUnlocked">>
+    <<set _sceneId to _args[0]>>
+    <<set _result to $unlockedScenes.includes(_sceneId)>>
+<</widget>>
+
+<<widget "showUnlockedScenes">>
+    <div style="background: #1a1a1a; padding: 1em; border: 1px solid #444;">
+        <h3>Unlocked Scenes</h3>
+        <<if $unlockedScenes.length === 0>>
+            //No scenes unlocked yet.//
+        <<else>>
+            <<for _rule range $sceneUnlockRules>>
+                <<if $unlockedScenes.includes(_rule.id)>>
+                    <div style="margin: 0.5em 0;">
+                        ✓ _rule.name
+                        [[Play|_rule.id]]
+                    </div>
+                <<else>>
+                    <div style="margin: 0.5em 0; color: #666;">
+                        🔒 ???
+                    </div>
+                <</if>>
+            <</for>>
+        <</if>>
+    </div>
+<</widget>>
+```
+
+**Usage:**
+```ejs
+/* Call in PassageDone to auto-check unlocks */
+:: PassageDone
+<div id="unlock-notify"><<showUnlockNotification>></div>
+
+/* Check if specific scene is available */
+<<isSceneUnlocked "secret_garden">>
+<<if _result>>
+    [[Enter the Secret Garden|secret_garden]]
+<</if>>
+
+/* Scene gallery/menu */
+:: SceneGallery
+<h2>Scene Gallery</h2>
+<<showUnlockedScenes>>
 ```
 
 </p>
