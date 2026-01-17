@@ -3399,6 +3399,173 @@ Embed and control video/animation content in story scenes.
 
 ---
 
+<details>
+<summary><strong>32. Contextual Tips System</strong></summary>
+<p>
+
+Smart hints that adapt to the player's current progress and situation.
+
+**StoryInit Code:**
+```ejs
+:: StoryInit
+<<set $showTips to true>>
+<<set $viewedTips to []>>
+<<set $gameTips to [
+    { id: "training", condition: "player.strength < 5", tip: "Try training at the gym to increase your strength.", priority: 1 },
+    { id: "money", condition: "gold < 50", tip: "You're running low on gold. Consider working or selling items.", priority: 2 },
+    { id: "relationship", condition: "relationships.Elena.affection > 20", tip: "Elena seems to like you! Visit her more often.", priority: 1 },
+    { id: "night", condition: "time.hour >= 22", tip: "It's getting late. Some locations may be closed.", priority: 3 },
+    { id: "starving", condition: "survival && survival.hunger < 20", tip: "You're very hungry! Eat something soon.", priority: 5 },
+    { id: "newLocation", condition: "!locations.Forest.discovered", tip: "Explore the outskirts to discover new areas.", priority: 1 }
+]>>
+```
+
+**Widget Code:**
+```html
+<<widget "evaluateTipCondition">>
+    <<set _condition to _args[0]>>
+    <<set _result to false>>
+    <<run
+        try {
+            /* Create evaluation context with common game state */
+            var ctx = {
+                player: State.variables.player || {},
+                gold: State.variables.gold || 0,
+                relationships: State.variables.relationships || {},
+                time: State.variables.time || {},
+                locations: State.variables.locations || {},
+                survival: State.variables.survival || null,
+                sandboxUnlocked: State.variables.sandboxUnlocked || false
+            };
+            
+            /* Evaluate the condition string */
+            with (ctx) {
+                _result = eval(_condition);
+            }
+        } catch (e) {
+            _result = false;
+        }
+    >>
+<</widget>>
+
+<<widget "getRelevantTips">>
+    <<set _maxTips to _args[0] || 3>>
+    <<set _relevantTips to []>>
+    <<for _tip range $gameTips>>
+        <<if !$viewedTips.includes(_tip.id)>>
+            <<evaluateTipCondition _tip.condition>>
+            <<if _result>>
+                <<run _relevantTips.push(_tip)>>
+            <</if>>
+        <</if>>
+    <</for>>
+    /* Sort by priority (higher = more urgent) */
+    <<run _relevantTips.sort((a, b) => b.priority - a.priority)>>
+    <<set _tips to _relevantTips.slice(0, _maxTips)>>
+<</widget>>
+
+<<widget "showTip">>
+    <<if $showTips>>
+        <<getRelevantTips 1>>
+        <<if _tips.length > 0>>
+            <<set _tip to _tips[0]>>
+            <div class="game-tip" style="background: linear-gradient(135deg, #2d3436, #636e72); padding: 0.8em; margin: 0.5em 0; border-radius: 4px; border-left: 3px solid #74b9ff;">
+                <span style="color: #74b9ff;">💡 Tip:</span> _tip.tip
+                <<link "[Dismiss]">>
+                    <<run $viewedTips.push(_tip.id)>>
+                    <<replace ".game-tip">><</replace>>
+                <</link>>
+            </div>
+        <</if>>
+    <</if>>
+<</widget>>
+
+<<widget "showAllTips">>
+    <<if $showTips>>
+        <<getRelevantTips 5>>
+        <<if _tips.length > 0>>
+            <div style="background: #1a1a1a; padding: 1em; border: 1px solid #444; border-radius: 4px;">
+                <h4 style="margin-top: 0; color: #74b9ff;">💡 Helpful Tips</h4>
+                <<for _tip range _tips>>
+                    <<capture _tip>>
+                    <div style="margin: 0.5em 0; padding: 0.5em; background: #222; border-radius: 4px;">
+                        _tip.tip
+                        <<link "[Got it]">>
+                            <<run $viewedTips.push(_tip.id)>>
+                            <<replace "#tips-panel">><<showAllTips>><</replace>>
+                        <</link>>
+                    </div>
+                    <</capture>>
+                <</for>>
+            </div>
+        <<else>>
+            <div style="color: #888; font-style: italic;">No tips available right now.</div>
+        <</if>>
+    <</if>>
+<</widget>>
+
+<<widget "toggleTips">>
+    <<set $showTips to !$showTips>>
+    Tips are now <<if $showTips>>enabled<<else>>disabled<</if>>.
+<</widget>>
+
+<<widget "resetTips">>
+    <<set $viewedTips to []>>
+    All tips have been reset.
+<</widget>>
+
+<<widget "addCustomTip">>
+    <<set _id to _args[0]>>
+    <<set _condition to _args[1]>>
+    <<set _tipText to _args[2]>>
+    <<set _priority to _args[3] || 1>>
+    <<run $gameTips.push({ id: _id, condition: _condition, tip: _tipText, priority: _priority })>>
+<</widget>>
+```
+
+**Usage:**
+```ejs
+/* Show a single contextual tip (good for sidebar or PassageFooter) */
+:: PassageFooter
+<<showTip>>
+
+/* Tips panel in a menu */
+:: HelpMenu
+<h2>Help & Tips</h2>
+
+<<link "Toggle Tips">><<toggleTips>><</link>>
+
+<div id="tips-panel">
+<<showAllTips>>
+</div>
+
+[[Back|Menu]]
+
+/* Add custom tips dynamically */
+<<if $questStarted && !$questComplete>>
+    <<addCustomTip "quest_reminder" "questStarted && !questComplete" "Don't forget to complete your current quest!" 4>>
+<</if>>
+
+/* Settings integration */
+:: Settings
+<h2>Settings</h2>
+
+<<checkbox "$showTips" false true autocheck>> Show gameplay tips
+
+[[Back|Menu]]
+```
+
+</p>
+</details>
+
+---
+
 This document covers the most common game mechanics. Each example is designed to be modular—you can use them independently or combine them to create more complex systems. Remember to initialize variables in `StoryInit` and place widgets in a `widget`-tagged passage.
 
 For more advanced implementations or custom mechanics, refer to the [SugarCube Documentation](https://www.motoslave.net/sugarcube/2/docs/).
+
+> **Note on Built-in Features**: SugarCube includes robust built-in APIs for common functionality:
+> - **Save/Load**: Use `Save.slots.save()`, `Save.slots.load()`, and the built-in saves dialog
+> - **Settings**: Use `Setting.addToggle()`, `Setting.addList()`, `Setting.addRange()` for persistent player preferences
+> - **History Navigation**: Use `Engine.backward()` and `Engine.forward()` for undo/redo
+> - **Dialog Modals**: Use `Dialog.create()`, `Dialog.wiki()`, `Dialog.open()` for popups
