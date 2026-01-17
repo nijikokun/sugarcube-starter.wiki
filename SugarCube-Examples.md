@@ -2793,6 +2793,238 @@ Quick Travel: <<showMiniGrid "town">>
 
 ---
 
+<details>
+<summary><strong>27. Stat Change Feedback</strong></summary>
+<p>
+
+Visual notifications showing stat changes after player actions.
+
+**Widget Code:**
+```html
+<<widget "statChange">>
+    <<set _stat to _args[0]>>
+    <<set _amount to _args[1]>>
+    <<set _showPopup to _args[2] !== false>>
+    
+    /* Apply the change */
+    <<if _stat === "gold">>
+        <<set $gold += _amount>>
+    <<elseif $player && $player[_stat] !== undefined>>
+        <<set $player[_stat] += _amount>>
+    <<elseif $[_stat] !== undefined>>
+        <<set $[_stat] += _amount>>
+    <</if>>
+    
+    /* Show feedback */
+    <<if _showPopup>>
+        <<if _amount > 0>>
+            <span class="stat-popup stat-gain" style="color: #4cd137; font-weight: bold;">+_amount _stat</span>
+        <<elseif _amount < 0>>
+            <span class="stat-popup stat-loss" style="color: #e84118; font-weight: bold;">_amount _stat</span>
+        <</if>>
+    <</if>>
+<</widget>>
+
+<<widget "statChangeBatch">>
+    /* Takes an object of stat changes */
+    <<set _changes to _args[0]>>
+    <<set _showFeedback to _args[1] !== false>>
+    <<set _messages to []>>
+    
+    <<for _stat, _amount range _changes>>
+        <<if _amount !== 0>>
+            <<if _stat === "gold">>
+                <<set $gold += _amount>>
+            <<elseif $player && $player[_stat] !== undefined>>
+                <<set $player[_stat] += _amount>>
+            <</if>>
+            <<if _amount > 0>>
+                <<run _messages.push("+" + _amount + " " + _stat)>>
+            <<else>>
+                <<run _messages.push(_amount + " " + _stat)>>
+            <</if>>
+        <</if>>
+    <</for>>
+    
+    <<if _showFeedback && _messages.length > 0>>
+        <div class="stat-feedback" style="background: rgba(0,0,0,0.8); padding: 0.8em; margin: 0.5em 0; border-radius: 4px; border-left: 3px solid #f1c40f;">
+            <<for _msg range _messages>>
+                <span style="margin-right: 1em; <<if _msg.startsWith('+')>>color: #4cd137;<<else>>color: #e84118;<</if>>">_msg</span>
+            <</for>>
+        </div>
+    <</if>>
+<</widget>>
+
+<<widget "floatingStatPopup">>
+    <<set _stat to _args[0]>>
+    <<set _amount to _args[1]>>
+    <<set _color to _amount > 0 ? "#4cd137" : "#e84118">>
+    <<set _prefix to _amount > 0 ? "+" : "">>
+    <div class="floating-stat" @style="'position: fixed; top: 20%; right: 20px; color:' + _color + '; font-size: 1.5em; font-weight: bold; animation: floatUp 2s ease-out forwards; z-index: 9999;'">
+        _prefix<<print _amount>> _stat
+    </div>
+    <<timed 2s>><<replace ".floating-stat">><</replace>><</timed>>
+<</widget>>
+```
+
+**CSS (add to Story Stylesheet):**
+```css
+@keyframes floatUp {
+    0% { opacity: 1; transform: translateY(0); }
+    100% { opacity: 0; transform: translateY(-50px); }
+}
+
+.stat-popup {
+    display: inline-block;
+    margin-left: 0.5em;
+    animation: fadeIn 0.3s ease-out;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: scale(0.8); }
+    to { opacity: 1; transform: scale(1); }
+}
+```
+
+**Usage:**
+```ejs
+/* Single stat change with inline feedback */
+You complete the workout.
+<<statChange "strength" 1>>
+
+/* Silent stat change */
+<<statChange "gold" -50 false>>
+
+/* Multiple stat changes at once */
+You ace the exam!
+<<statChangeBatch { intelligence: 2, confidence: 1, gold: -20 }>>
+
+/* Floating popup for dramatic moments */
+You found a treasure chest!
+<<floatingStatPopup "gold" 500>>
+<<set $gold += 500>>
+```
+
+</p>
+</details>
+
+---
+
+<details>
+<summary><strong>28. Daily Limits & Cooldowns</strong></summary>
+<p>
+
+Track actions limited per in-game day that reset each night.
+
+**StoryInit Code:**
+```ejs
+:: StoryInit
+<<set $dailyLimits to {
+    training: { used: 0, max: 3, label: "Training Sessions" },
+    meals: { used: 0, max: 3, label: "Meals" },
+    socializing: { used: 0, max: 5, label: "Social Interactions" },
+    work: { used: 0, max: 2, label: "Work Shifts" }
+}>>
+<<set $currentDay to 1>>
+```
+
+**Widget Code:**
+```html
+<<widget "canDoAction">>
+    <<set _action to _args[0]>>
+    <<set _limit to $dailyLimits[_action]>>
+    <<if _limit>>
+        <<set _result to (_limit.used < _limit.max)>>
+        <<set _remaining to _limit.max - _limit.used>>
+    <<else>>
+        <<set _result to true>>
+        <<set _remaining to 999>>
+    <</if>>
+<</widget>>
+
+<<widget "useAction">>
+    <<set _action to _args[0]>>
+    <<set _showFeedback to _args[1] !== false>>
+    <<if $dailyLimits[_action]>>
+        <<set $dailyLimits[_action].used++>>
+        <<if _showFeedback>>
+            <<set _remaining to $dailyLimits[_action].max - $dailyLimits[_action].used>>
+            <span style="color: #888; font-size: 0.9em;">
+                ($dailyLimits[_action].label: _remaining remaining today)
+            </span>
+        <</if>>
+    <</if>>
+<</widget>>
+
+<<widget "resetDailyLimits">>
+    <<for _action, _data range $dailyLimits>>
+        <<set _data.used to 0>>
+    <</for>>
+    <<set $currentDay++>>
+<</widget>>
+
+<<widget "showDailyStatus">>
+    <div style="background: #1a1a1a; padding: 1em; border: 1px solid #444;">
+        <h4 style="margin-top: 0;">Daily Activities (Day $currentDay)</h4>
+        <<for _action, _data range $dailyLimits>>
+            <<set _remaining to _data.max - _data.used>>
+            <<set _pct to (_data.used / _data.max) * 100>>
+            <div style="margin: 0.5em 0;">
+                _data.label: _remaining / _data.max
+                <div style="width: 100px; height: 8px; background: #333; display: inline-block; vertical-align: middle;">
+                    <div @style="'width:' + (100 - _pct) + '%; height: 100%; background: #3498db;'"></div>
+                </div>
+            </div>
+        <</for>>
+    </div>
+<</widget>>
+
+<<widget "actionLink">>
+    <<set _text to _args[0]>>
+    <<set _action to _args[1]>>
+    <<set _passage to _args[2]>>
+    <<canDoAction _action>>
+    <<if _result>>
+        <<link _text _passage>><<useAction _action false>><</link>>
+        <span style="color: #888; font-size: 0.8em;">(_remaining left)</span>
+    <<else>>
+        <span style="color: #666;">_text (exhausted for today)</span>
+    <</if>>
+<</widget>>
+```
+
+**Usage:**
+```ejs
+/* Check before allowing action */
+<<canDoAction "training">>
+<<if _result>>
+    <<link "Train at the gym">>
+        <<useAction "training">>
+        <<statChange "strength" 1>>
+        You complete a training session!
+    <</link>>
+<<else>>
+    //You're too tired to train more today.//
+<</if>>
+
+/* Or use the convenient actionLink widget */
+<<actionLink "Go to work" "work" "Workplace">>
+
+/* Show status */
+<<showDailyStatus>>
+
+/* Reset at end of day (call in sleep/rest passage) */
+:: Sleep
+You rest for the night...
+<<resetDailyLimits>>
+<<goto "NextMorning">>
+```
+
+</p>
+</details>
+
+---
+
 This document covers the most common game mechanics. Each example is designed to be modular—you can use them independently or combine them to create more complex systems. Remember to initialize variables in `StoryInit` and place widgets in a `widget`-tagged passage.
 
 For more advanced implementations or custom mechanics, refer to the [SugarCube Documentation](https://www.motoslave.net/sugarcube/2/docs/).
