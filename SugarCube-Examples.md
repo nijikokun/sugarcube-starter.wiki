@@ -2581,6 +2581,218 @@ A declarative system that auto-unlocks scenes when stat conditions are met.
 
 ---
 
+<details>
+<summary><strong>25. Status-Driven Dialogue</strong></summary>
+<p>
+
+NPC dialogue that changes dynamically based on their relationship status with the player.
+
+**StoryInit Code:**
+```ejs
+:: StoryInit
+<<set $npcStatus to {
+    "Elena": {
+        status: "Stranger",
+        statusThresholds: { Stranger: 0, Acquaintance: 10, Friend: 30, Close: 60, Intimate: 85 }
+    }
+}>>
+<<set $statusDialogues to {
+    "Elena": {
+        "greeting": {
+            "Stranger": "Can I help you with something?",
+            "Acquaintance": "Oh, hello again.",
+            "Friend": "Hey! Good to see you!",
+            "Close": "There you are! I was hoping you'd come by.",
+            "Intimate": "I missed you so much..."
+        },
+        "farewell": {
+            "Stranger": "Goodbye.",
+            "Acquaintance": "See you around.",
+            "Friend": "Take care!",
+            "Close": "Come back soon, okay?",
+            "Intimate": "I'll be counting the minutes..."
+        }
+    }
+}>>
+```
+
+**Widget Code:**
+```html
+<<widget "updateNpcStatus">>
+    <<set _npc to _args[0]>>
+    <<set _affection to $relationships[_npc].affection>>
+    <<set _thresholds to $npcStatus[_npc].statusThresholds>>
+    <<set _newStatus to "Stranger">>
+    <<for _status, _min range _thresholds>>
+        <<if _affection >= _min>>
+            <<set _newStatus to _status>>
+        <</if>>
+    <</for>>
+    <<set $npcStatus[_npc].status to _newStatus>>
+<</widget>>
+
+<<widget "getStatusDialogue">>
+    <<set _npc to _args[0]>>
+    <<set _dialogueType to _args[1]>>
+    <<updateNpcStatus _npc>>
+    <<set _status to $npcStatus[_npc].status>>
+    <<set _dialogues to $statusDialogues[_npc]>>
+    <<if _dialogues && _dialogues[_dialogueType]>>
+        <<set _dialogue to _dialogues[_dialogueType][_status] || _dialogues[_dialogueType]["Stranger"]>>
+    <<else>>
+        <<set _dialogue to "...">>
+    <</if>>
+<</widget>>
+
+<<widget "npcSays">>
+    <<set _npc to _args[0]>>
+    <<set _dialogueType to _args[1]>>
+    <<getStatusDialogue _npc _dialogueType>>
+    <div style="background: #222; padding: 0.8em; margin: 0.5em 0; border-left: 3px solid #3498db;">
+        <strong style="color: #3498db;">_npc:</strong> "_dialogue"
+    </div>
+<</widget>>
+
+<<widget "showNpcMood">>
+    <<set _npc to _args[0]>>
+    <<updateNpcStatus _npc>>
+    <<set _status to $npcStatus[_npc].status>>
+    <<set _moodColors to {
+        "Stranger": "#666",
+        "Acquaintance": "#888",
+        "Friend": "#3498db",
+        "Close": "#e91e63",
+        "Intimate": "#ff4757"
+    }>>
+    <span @style="'color:' + _moodColors[_status] + ';'">_status</span>
+<</widget>>
+```
+
+**Usage:**
+```ejs
+/* NPC greets based on relationship */
+<<npcSays "Elena" "greeting">>
+
+/* Show their current status */
+Elena's regard for you: <<showNpcMood "Elena">>
+
+/* Conditional content based on status */
+<<updateNpcStatus "Elena">>
+<<if $npcStatus["Elena"].status === "Intimate">>
+    Elena pulls you close for a kiss.
+<<elseif $npcStatus["Elena"].status === "Close">>
+    Elena gives you a warm hug.
+<<else>>
+    Elena nods politely.
+<</if>>
+
+/* Farewell */
+<<npcSays "Elena" "farewell">>
+```
+
+</p>
+</details>
+
+---
+
+<details>
+<summary><strong>26. Visual Grid Navigation</strong></summary>
+<p>
+
+Image-based location/room selection with visual tiles.
+
+**StoryInit Code:**
+```ejs
+:: StoryInit
+<<set $currentArea to "town">>
+<<set $areaGrids to {
+    "town": [
+        { id: "market", label: "Market", image: "images/locations/market.jpg", passage: "Market" },
+        { id: "tavern", label: "Tavern", image: "images/locations/tavern.jpg", passage: "Tavern" },
+        { id: "blacksmith", label: "Blacksmith", image: "images/locations/blacksmith.jpg", passage: "Blacksmith" },
+        { id: "temple", label: "Temple", image: "images/locations/temple.jpg", passage: "Temple" },
+        { id: "gate", label: "Town Gate", image: "images/locations/gate.jpg", passage: "TownGate" }
+    ],
+    "home": [
+        { id: "bedroom", label: "Bedroom", image: "images/home/bedroom.jpg", passage: "Bedroom" },
+        { id: "kitchen", label: "Kitchen", image: "images/home/kitchen.jpg", passage: "Kitchen" },
+        { id: "study", label: "Study", image: "images/home/study.jpg", passage: "Study" },
+        { id: "exit", label: "Leave Home", image: "images/home/door.jpg", passage: "Town" }
+    ]
+}>>
+```
+
+**Widget Code:**
+```html
+<<widget "showLocationGrid">>
+    <<set _area to _args[0] || $currentArea>>
+    <<set _grid to $areaGrids[_area]>>
+    <<if _grid>>
+        <div class="location-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 1em; padding: 1em;">
+            <<for _loc range _grid>>
+                <<capture _loc>>
+                <div class="grid-tile" style="cursor: pointer; border: 2px solid #444; border-radius: 8px; overflow: hidden; transition: transform 0.2s, border-color 0.2s;"
+                     onmouseover="this.style.transform='scale(1.05)'; this.style.borderColor='#3498db';"
+                     onmouseout="this.style.transform='scale(1)'; this.style.borderColor='#444';">
+                    <<link>>
+                        <<goto _loc.passage>>
+                    <<linkappend>>
+                        <div style="position: relative;">
+                            <img @src="_loc.image" @alt="_loc.label" style="width: 100%; height: 100px; object-fit: cover; display: block;">
+                            <div style="position: absolute; bottom: 0; left: 0; right: 0; background: rgba(0,0,0,0.7); padding: 0.5em; text-align: center; font-weight: bold;">
+                                _loc.label
+                            </div>
+                        </div>
+                    <</linkappend>>
+                    <</link>>
+                </div>
+                <</capture>>
+            <</for>>
+        </div>
+    <</if>>
+<</widget>>
+
+<<widget "showMiniGrid">>
+    <<set _area to _args[0] || $currentArea>>
+    <<set _grid to $areaGrids[_area]>>
+    <div style="display: flex; flex-wrap: wrap; gap: 0.5em;">
+        <<for _loc range _grid>>
+            <<capture _loc>>
+            <<link _loc.label _loc.passage>><</link>>
+            <</capture>>
+        <</for>>
+    </div>
+<</widget>>
+```
+
+**CSS (add to Story Stylesheet):**
+```css
+.location-grid .grid-tile:hover {
+    box-shadow: 0 4px 12px rgba(52, 152, 219, 0.3);
+}
+```
+
+**Usage:**
+```ejs
+:: Town
+<h2>Town Square</h2>
+<p>The town bustles with activity. Where would you like to go?</p>
+
+<<showLocationGrid "town">>
+
+:: Home
+<h2>Your Home</h2>
+<<showLocationGrid "home">>
+
+/* Or use the mini text-based version */
+Quick Travel: <<showMiniGrid "town">>
+```
+
+</p>
+</details>
+
+---
+
 This document covers the most common game mechanics. Each example is designed to be modular—you can use them independently or combine them to create more complex systems. Remember to initialize variables in `StoryInit` and place widgets in a `widget`-tagged passage.
 
 For more advanced implementations or custom mechanics, refer to the [SugarCube Documentation](https://www.motoslave.net/sugarcube/2/docs/).
