@@ -3025,6 +3025,380 @@ You rest for the night...
 
 ---
 
+<details>
+<summary><strong>29. Sandbox Mode Unlock</strong></summary>
+<p>
+
+A "Free Mode" that unlocks after completing the main story, allowing free exploration.
+
+**StoryInit Code:**
+```ejs
+:: StoryInit
+<<set $storyComplete to false>>
+<<set $sandboxUnlocked to recall("sandboxUnlocked", false)>>
+<<set $sandboxFeatures to {
+    unlimitedMoney: false,
+    skipTime: true,
+    fastTravel: true,
+    allLocations: false
+}>>
+```
+
+**Widget Code:**
+```html
+<<widget "unlockSandbox">>
+    <<set $sandboxUnlocked to true>>
+    <<run memorize("sandboxUnlocked", true)>>
+    <div style="text-align: center; padding: 2em; background: linear-gradient(135deg, #667eea, #764ba2); border-radius: 8px; margin: 1em 0;">
+        <h2 style="color: #fff; margin: 0;">🎉 Sandbox Mode Unlocked! 🎉</h2>
+        <p style="color: rgba(255,255,255,0.9);">You can now explore freely with special features!</p>
+    </div>
+<</widget>>
+
+<<widget "sandboxMenu">>
+    <<if $sandboxUnlocked>>
+        <div style="background: #1a1a1a; padding: 1em; border: 2px solid #764ba2; border-radius: 8px;">
+            <h3 style="color: #764ba2; margin-top: 0;">🎮 Sandbox Mode</h3>
+            
+            <div style="margin: 0.5em 0;">
+                <<checkbox "$sandboxFeatures.unlimitedMoney" false true>>
+                Unlimited Money
+            </div>
+            <div style="margin: 0.5em 0;">
+                <<checkbox "$sandboxFeatures.skipTime" false true checked>>
+                Skip Time Controls
+            </div>
+            <div style="margin: 0.5em 0;">
+                <<checkbox "$sandboxFeatures.fastTravel" false true checked>>
+                Fast Travel
+            </div>
+            <div style="margin: 0.5em 0;">
+                <<checkbox "$sandboxFeatures.allLocations" false true>>
+                All Locations Unlocked
+            </div>
+            
+            <<if $sandboxFeatures.skipTime>>
+                <div style="margin-top: 1em; padding-top: 1em; border-top: 1px solid #444;">
+                    <<link "Skip to Morning">><<set $time.hour to 8>><<replace "#time">><<showTime>><</replace>><</link>> |
+                    <<link "Skip to Noon">><<set $time.hour to 12>><<replace "#time">><<showTime>><</replace>><</link>> |
+                    <<link "Skip to Evening">><<set $time.hour to 18>><<replace "#time">><<showTime>><</replace>><</link>> |
+                    <<link "Skip to Night">><<set $time.hour to 22>><<replace "#time">><<showTime>><</replace>><</link>>
+                </div>
+            <</if>>
+            
+            <<if $sandboxFeatures.unlimitedMoney>>
+                <<set $gold to 99999>>
+            <</if>>
+        </div>
+    <</if>>
+<</widget>>
+
+<<widget "sandboxCheck">>
+    /* Call this to modify behavior based on sandbox features */
+    <<set _inSandbox to $sandboxUnlocked>>
+    <<set _unlimitedMoney to $sandboxUnlocked && $sandboxFeatures.unlimitedMoney>>
+    <<set _canFastTravel to $sandboxUnlocked && $sandboxFeatures.fastTravel>>
+    <<set _allLocations to $sandboxUnlocked && $sandboxFeatures.allLocations>>
+<</widget>>
+```
+
+**Usage:**
+```ejs
+/* Unlock at story end */
+:: Ending
+Congratulations! You've completed the story!
+<<unlockSandbox>>
+
+[[Start New Game|Start]]
+<<if $sandboxUnlocked>>[[Enter Sandbox Mode|SandboxStart]]<</if>>
+
+/* Title screen with sandbox option */
+:: Title
+<h1>My Game</h1>
+[[New Game|Start]]
+<<if $sandboxUnlocked>>
+    [[Sandbox Mode|SandboxStart]]
+<</if>>
+
+/* Sandbox start */
+:: SandboxStart
+<h2>Sandbox Mode</h2>
+<<sandboxMenu>>
+
+[[Begin Exploring|Town]]
+
+/* Check sandbox features in-game */
+<<sandboxCheck>>
+<<if _canFastTravel>>
+    [[Fast Travel|FastTravelMenu]]
+<</if>>
+```
+
+</p>
+</details>
+
+---
+
+<details>
+<summary><strong>30. Gift Giving System</strong></summary>
+<p>
+
+Purchase and give gifts to NPCs to improve relationships.
+
+**StoryInit Code:**
+```ejs
+:: StoryInit
+<<set $giftShop to [
+    { id: "flowers", name: "Flowers", price: 25, bonus: 3, desc: "A lovely bouquet" },
+    { id: "chocolate", name: "Chocolate Box", price: 40, bonus: 5, desc: "Fine chocolates" },
+    { id: "jewelry", name: "Silver Necklace", price: 150, bonus: 10, desc: "An elegant piece" },
+    { id: "book", name: "Rare Book", price: 80, bonus: 7, desc: "A collector's edition" }
+]>>
+<<set $playerGifts to []>>
+<<set $giftPreferences to {
+    "Elena": { loves: ["flowers", "jewelry"], likes: ["chocolate"], dislikes: ["book"] },
+    "Marcus": { loves: ["book"], likes: ["chocolate"], dislikes: ["flowers", "jewelry"] }
+}>>
+```
+
+**Widget Code:**
+```html
+<<widget "showGiftShop">>
+    <div style="background: #1a1a1a; padding: 1em; border: 1px solid #444;">
+        <h3>Gift Shop</h3>
+        <p>Your Gold: <span id="shop-gold">$gold</span></p>
+        <<for _gift range $giftShop>>
+            <<capture _gift>>
+            <div style="display: flex; justify-content: space-between; align-items: center; padding: 0.5em; margin: 0.5em 0; background: #222; border-radius: 4px;">
+                <div>
+                    <strong>_gift.name</strong> - _gift.price G<br>
+                    <span style="font-size: 0.9em; color: #888;">_gift.desc (+_gift.bonus affection)</span>
+                </div>
+                <<if $gold >= _gift.price>>
+                    <<link "[Buy]">>
+                        <<set $gold -= _gift.price>>
+                        <<run $playerGifts.push(_gift.id)>>
+                        <<replace "#shop-gold">>$gold<</replace>>
+                        <<replace "#gift-inv">><<showGiftInventory>><</replace>>
+                    <</link>>
+                <<else>>
+                    <span style="color: #666;">[Not enough gold]</span>
+                <</if>>
+            </div>
+            <</capture>>
+        <</for>>
+    </div>
+<</widget>>
+
+<<widget "showGiftInventory">>
+    <<if $playerGifts.length === 0>>
+        //No gifts in inventory.//
+    <<else>>
+        <<set _grouped to {}>>
+        <<for _giftId range $playerGifts>>
+            <<set _grouped[_giftId] to (_grouped[_giftId] || 0) + 1>>
+        <</for>>
+        <<for _giftId, _qty range _grouped>>
+            <<set _giftData to $giftShop.find(g => g.id === _giftId)>>
+            <div>_giftData.name (x_qty)</div>
+        <</for>>
+    <</if>>
+<</widget>>
+
+<<widget "giveGift">>
+    <<set _npc to _args[0]>>
+    <<set _giftId to _args[1]>>
+    <<set _idx to $playerGifts.indexOf(_giftId)>>
+    <<if _idx > -1>>
+        <<run $playerGifts.splice(_idx, 1)>>
+        <<set _gift to $giftShop.find(g => g.id === _giftId)>>
+        <<set _prefs to $giftPreferences[_npc]>>
+        <<set _multiplier to 1>>
+        <<set _reaction to "accepts">>
+        
+        <<if _prefs>>
+            <<if _prefs.loves && _prefs.loves.includes(_giftId)>>
+                <<set _multiplier to 2>>
+                <<set _reaction to "loves">>
+            <<elseif _prefs.dislikes && _prefs.dislikes.includes(_giftId)>>
+                <<set _multiplier to 0.5>>
+                <<set _reaction to "doesn't like">>
+            <</if>>
+        <</if>>
+        
+        <<set _bonus to Math.floor(_gift.bonus * _multiplier)>>
+        <<changeAffection _npc _bonus>>
+        
+        <<if _reaction === "loves">>
+            <div style="color: #e91e63;">_npc absolutely loves your gift! (+_bonus affection)</div>
+        <<elseif _reaction === "doesn't like">>
+            <div style="color: #888;">_npc politely accepts but doesn't seem thrilled. (+_bonus affection)</div>
+        <<else>>
+            <div style="color: #4cd137;">_npc smiles and thanks you! (+_bonus affection)</div>
+        <</if>>
+    <<else>>
+        <span style="color: #e84118;">You don't have that gift!</span>
+    <</if>>
+<</widget>>
+
+<<widget "giftMenu">>
+    <<set _npc to _args[0]>>
+    <<if $playerGifts.length === 0>>
+        //You have no gifts to give.//
+    <<else>>
+        <div style="background: #222; padding: 1em; border: 1px solid #444;">
+            <strong>Give a gift to _npc:</strong>
+            <<set _uniqueGifts to [...new Set($playerGifts)]>>
+            <<for _giftId range _uniqueGifts>>
+                <<capture _giftId, _npc>>
+                <<set _giftData to $giftShop.find(g => g.id === _giftId)>>
+                <div style="margin: 0.5em 0;">
+                    <<link _giftData.name>>
+                        <<giveGift _npc _giftId>>
+                        <<replace "#gift-result">><</replace>>
+                    <</link>>
+                </div>
+                <</capture>>
+            <</for>>
+        </div>
+    <</if>>
+<</widget>>
+```
+
+**Usage:**
+```ejs
+/* Shop passage */
+:: GiftShop
+<h2>Gift Shop</h2>
+<<showGiftShop>>
+
+<h3>Your Gifts:</h3>
+<div id="gift-inv"><<showGiftInventory>></div>
+
+[[Leave|Town]]
+
+/* When talking to NPC */
+:: TalkToElena
+Elena smiles at you.
+
+<<giftMenu "Elena">>
+<div id="gift-result"></div>
+
+[[Back|Town]]
+```
+
+</p>
+</details>
+
+---
+
+<details>
+<summary><strong>31. Video & Animation Content</strong></summary>
+<p>
+
+Embed and control video/animation content in story scenes.
+
+**Widget Code:**
+```html
+<<widget "showVideo">>
+    <<set _src to _args[0]>>
+    <<set _autoplay to _args[1] !== false>>
+    <<set _loop to _args[2] || false>>
+    <<set _controls to _args[3] !== false>>
+    <div class="video-container" style="margin: 1em 0; text-align: center;">
+        <video 
+            @src="_src" 
+            style="max-width: 100%; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.3);"
+            @autoplay="_autoplay"
+            @loop="_loop"
+            @controls="_controls"
+            muted
+            playsinline>
+            Your browser does not support video.
+        </video>
+    </div>
+<</widget>>
+
+<<widget "showAnimatedScene">>
+    <<set _images to _args[0]>>
+    <<set _interval to _args[1] || 500>>
+    <<set _id to "anim-" + Date.now()>>
+    <div @id="_id" style="text-align: center;">
+        <img @src="_images[0]" style="max-width: 100%; border-radius: 8px;">
+    </div>
+    <<run
+        (function() {
+            var images = _args[0];
+            var interval = _args[1] || 500;
+            var id = "_id";
+            var idx = 0;
+            setInterval(function() {
+                idx = (idx + 1) % images.length;
+                var container = document.getElementById(id);
+                if (container) {
+                    container.querySelector('img').src = images[idx];
+                }
+            }, interval);
+        })();
+    >>
+<</widget>>
+
+<<widget "showCutscene">>
+    <<set _videoSrc to _args[0]>>
+    <<set _nextPassage to _args[1]>>
+    <<set _skipEnabled to _args[2] !== false>>
+    <div style="position: relative;">
+        <video id="cutscene-video" @src="_videoSrc" autoplay muted playsinline style="width: 100%; border-radius: 8px;">
+        </video>
+        <<if _skipEnabled>>
+            <div style="position: absolute; bottom: 20px; right: 20px;">
+                <<link "Skip >>">><<goto _nextPassage>><</link>>
+            </div>
+        <</if>>
+    </div>
+    <<run
+        document.getElementById('cutscene-video').addEventListener('ended', function() {
+            Engine.play('_nextPassage');
+        });
+    >>
+<</widget>>
+
+<<widget "showGif">>
+    <<set _src to _args[0]>>
+    <<set _caption to _args[1] || "">>
+    <figure style="margin: 1em 0; text-align: center;">
+        <img @src="_src" style="max-width: 100%; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.3);">
+        <<if _caption>>
+            <figcaption style="margin-top: 0.5em; color: #888; font-style: italic;">_caption</figcaption>
+        <</if>>
+    </figure>
+<</widget>>
+```
+
+**Usage:**
+```ejs
+/* Simple video with controls */
+<<showVideo "videos/intro.mp4">>
+
+/* Looping background video (no controls) */
+<<showVideo "videos/campfire.mp4" true true false>>
+
+/* Animated scene from image sequence */
+<<showAnimatedScene ["img/frame1.jpg", "img/frame2.jpg", "img/frame3.jpg"] 300>>
+
+/* Cutscene that auto-advances */
+:: IntroCutscene
+<<showCutscene "videos/opening.mp4" "Chapter1">>
+
+/* Simple GIF with caption */
+<<showGif "images/celebrate.gif" "Victory!">>
+```
+
+</p>
+</details>
+
+---
+
 This document covers the most common game mechanics. Each example is designed to be modular—you can use them independently or combine them to create more complex systems. Remember to initialize variables in `StoryInit` and place widgets in a `widget`-tagged passage.
 
 For more advanced implementations or custom mechanics, refer to the [SugarCube Documentation](https://www.motoslave.net/sugarcube/2/docs/).
