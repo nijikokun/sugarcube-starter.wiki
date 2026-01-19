@@ -2385,7 +2385,7 @@ Stats that unlock content at tier thresholds (e.g., reputation tiers, corruption
 ```html
 <<widget "updateTier">>
     <<set _stat to _args[0]>>
-    <<set _data to $[_stat]>>
+    <<set _data to State.variables[_stat]>>
     <<set _oldTier to _data.tier>>
     <<set _newTier to 0>>
     <<for _i, _threshold range _data.tierThresholds>>
@@ -2406,7 +2406,7 @@ Stats that unlock content at tier thresholds (e.g., reputation tiers, corruption
     <<set _stat to _args[0]>>
     <<set _amount to _args[1]>>
     <<set _showFeedback to _args[2] || false>>
-    <<set $[_stat].value to Math.max(0, Math.min(100, $[_stat].value + _amount))>>
+    <<set State.variables[_stat].value to Math.max(0, Math.min(100, State.variables[_stat].value + _amount))>>
     <<updateTier _stat>>
     <<if _showFeedback>>
         <<if _amount > 0>>
@@ -2424,13 +2424,13 @@ Stats that unlock content at tier thresholds (e.g., reputation tiers, corruption
 
 <<widget "getTier">>
     <<set _stat to _args[0]>>
-    <<set _tier to $[_stat].tier>>
-    <<set _tierName to $[_stat].tierNames[_tier]>>
+    <<set _tier to State.variables[_stat].tier>>
+    <<set _tierName to State.variables[_stat].tierNames[_tier]>>
 <</widget>>
 
 <<widget "showProgressBar">>
     <<set _stat to _args[0]>>
-    <<set _data to $[_stat]>>
+    <<set _data to State.variables[_stat]>>
     <<set _pct to _data.value>>
     <div style="margin: 0.5em 0;">
         <strong>_stat</strong>: _data.tierNames[_data.tier] (Tier _data.tier)
@@ -2444,7 +2444,7 @@ Stats that unlock content at tier thresholds (e.g., reputation tiers, corruption
 <<widget "requiresTier">>
     <<set _stat to _args[0]>>
     <<set _minTier to _args[1]>>
-    <<set _result to ($[_stat].tier >= _minTier)>>
+    <<set _result to (State.variables[_stat].tier >= _minTier)>>
 <</widget>>
 ```
 
@@ -2505,8 +2505,8 @@ A declarative system that auto-unlocks scenes when stat conditions are met.
                     <<if $player[_stat] < _required>>
                         <<set _canUnlock to false>>
                     <</if>>
-                <<elseif $[_stat] && $[_stat].value !== undefined>>
-                    <<if $[_stat].value < _required>>
+                <<elseif State.variables[_stat] && State.variables[_stat].value !== undefined>>
+                    <<if State.variables[_stat].value < _required>>
                         <<set _canUnlock to false>>
                     <</if>>
                 <</if>>
@@ -2811,8 +2811,8 @@ Visual notifications showing stat changes after player actions.
         <<set $gold += _amount>>
     <<elseif $player && $player[_stat] !== undefined>>
         <<set $player[_stat] += _amount>>
-    <<elseif $[_stat] !== undefined>>
-        <<set $[_stat] += _amount>>
+    <<elseif State.variables[_stat] !== undefined>>
+        <<set State.variables[_stat] += _amount>>
     <</if>>
     
     /* Show feedback */
