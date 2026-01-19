@@ -1,3 +1,5 @@
+# Useful Widgets for Beginners
+
 Widgets allow you to create reusable shorthand for complex code. Below are several "Plug-and-Play" widgets you can use in your story.
 
 ## How to use these
@@ -563,27 +565,42 @@ Attack damage: <<dice 8>>
 <summary><strong>17. Cooldown Button via &lt;&lt;cooldown&gt;&gt;</strong></summary>
 <p>
 
-A button that disables itself after clicking (using a temporary variable).
+A button that disables itself after clicking, persisting through saves. Use story variables (`$cooldowns`) to track cooldown state.
+
+**StoryInit Code:**
+```ejs
+:: StoryInit
+<<set $cooldowns to {}>>
+```
 
 **Widget Code:**
 ```html
 <<widget "cooldown">>
-    <<if setup[_args[0]]>>
+    <<if $cooldowns[_args[0]]>>
         <button disabled>_args[1] (Cooling down)</button>
     <<else>>
         <<button _args[1]>>
-            <<set setup[_args[0]] to true>>
+            <<set $cooldowns[_args[0]] to true>>
             <<replace "#" + _args[0]>><<print _args[1] + " used!">><</replace>>
-            <!-- Logic to reset after time/turn would go here -->
         <</button>>
     <</if>>
+<</widget>>
+
+/* Call this to reset cooldowns (e.g., after resting or next turn) */
+<<widget "resetCooldowns">>
+    <<set $cooldowns to {}>>
 <</widget>>
 ```
 
 **Usage:**
 ```ejs
-<<cooldown "heal_btn" "Cast Heal">>
+<span id="heal_btn"><<cooldown "heal" "Cast Heal">></span>
+
+/* Reset all cooldowns */
+<<resetCooldowns>>
 ```
+
+*Note: If you only want the cooldown to last until page refresh (not saved), use a temporary variable `_cooldowns` initialized in `PassageReady`.*
 
 </p>
 </details>
@@ -794,26 +811,49 @@ A link that appears only after a delay.
 ---
 
 <details>
-<summary><strong>26. Once via &lt;&lt;once&gt;&gt;</strong></summary>
+<summary><strong>26. Once (First Visit) via &lt;&lt;once&gt;&gt;</strong></summary>
 <p>
 
-Content that only shows the very first time the passage is visited.
+Content that only shows the first time the passage is visited (persists through saves). Uses SugarCube's built-in `visited()` function.
 
 **Widget Code:**
 ```html
+/* Simple: Shows only on first visit to this passage */
 <<widget "once" container>>
-    <<set _key to "once_" + passage()>>
-    <<if !setup[_key]>>
-        <<set setup[_key] to true>>
+    <<if visited() === 1>>
+        _contents
+    <</if>>
+<</widget>>
+
+/* Named: Shows only once per unique key (persists across passages) */
+<<widget "onceKey" container>>
+    <<set _key to _args[0]>>
+    <<if !$shownOnce>>
+        <<set $shownOnce to {}>>
+    <</if>>
+    <<if !$shownOnce[_key]>>
+        <<set $shownOnce[_key] to true>>
         _contents
     <</if>>
 <</widget>>
 ```
 
+**StoryInit Code (for `<<onceKey>>`):**
+```ejs
+:: StoryInit
+<<set $shownOnce to {}>>
+```
+
 **Usage:**
 ```ejs
+/* Show only on first visit to this passage */
 <<once>>The ancient door creaks ominously.<</once>>
+
+/* Show only once globally, regardless of which passage */
+<<onceKey "intro_hint">>Tip: Press E to interact.<</onceKey>>
 ```
+
+*Note: `visited()` returns the number of times the current passage has been visited in the story history. This properly persists through saves.*
 
 </p>
 </details>
